@@ -16,3 +16,7 @@
 ## 用法
 直接用瀏覽器打開 `index.html`，或者開 GitHub Pages。資料儲喺瀏覽器 localStorage；
 可以喺「設定」複製分享連結、匯出／匯入 JSON。支援外幣（自己填匯率）。
+
+## GitHub Pages
+Settings → Pages → Source 揀「Deploy from a branch」，Branch 揀 `claude/nice-brown-qpxm2m`、資料夾 `/ (root)`，Save。
+網址：https://penny323mo.github.io/trip_share/
