@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>旅程夾數</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #fff; --ink: #1d1d1f; --muted: #6e6e73; --line: #e3e1dc;
+    --accent: #2f6f5e; --accent-soft: #e4efeb; --pos: #2f6f5e; --neg: #b2452f; --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161616; --card:#212121; --ink:#ececec; --muted:#9a9a9a; --line:#333;
+            --accent:#6cc1a6; --accent-soft:#1f3530; --pos:#6cc1a6; --neg:#ef8a72; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "PingFang HK", "Noto Sans HK", "Microsoft JhengHei", sans-serif;
+         background:var(--bg); color:var(--ink); line-height:1.5; font-size:16px; }
+  header { padding: 18px 16px 8px; max-width: 760px; margin: 0 auto; }
+  header input { font-size: 22px; font-weight: 700; border: none; background: transparent; color: var(--ink); width: 100%; padding: 0; }
+  header input:focus { outline: none; border-bottom: 2px solid var(--accent); }
+  nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  nav .wrap { display:flex; max-width:760px; margin:0 auto; }
+  nav button { flex:1; border:none; background:none; padding:12px 0; font-size:15px; color:var(--muted); border-bottom:3px solid transparent; cursor:pointer; }
+  nav button.on { color:var(--ink); font-weight:600; border-bottom-color:var(--accent); }
+  main { max-width: 760px; margin: 0 auto; padding: 12px 12px 80px; }
+  section { display:none; } section.on { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:12px; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  h3 { font-size:14px; margin:14px 0 6px; color:var(--muted); font-weight:600; }
+  label { font-size:13px; color:var(--muted); display:block; margin-bottom:3px; }
+  input, select { font: inherit; color: var(--ink); background: var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px; width:100%; }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row { display:flex; gap:8px; margin-bottom:10px; }
+  .row > * { flex:1; min-width:0; }
+  .row > .narrow { flex: 0 0 96px; }
+  button.btn { font: inherit; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  @media (prefers-color-scheme: dark) { button.primary { color:#10201b; } }
+  button.small { padding:4px 10px; font-size:13px; }
+  button.danger { color:var(--neg); }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; }
+  .who { display:grid; grid-template-columns: 1fr 90px; gap:6px 10px; align-items:center; }
+  .who label.chk { display:flex; align-items:center; gap:8px; font-size:15px; color:var(--ink); margin:0; cursor:pointer; }
+  .who input[type=checkbox] { width:20px; height:20px; accent-color: var(--accent); }
+  .who input[type=number] { padding:6px 8px; text-align:right; }
+  .hint { font-size:12px; color:var(--muted); }
+  .exp { display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--line); cursor:pointer; }
+  .exp:first-child { border-top:none; }
+  .exp .main { flex:1; min-width:0; }
+  .exp .t { font-weight:600; }
+  .exp .s { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .exp .amt { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .exp .amt small { display:block; color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding:7px 4px; text-align:right; border-bottom:1px solid var(--line); font-size:14px; }
+  th:first-child, td:first-child { text-align:left; }
+  th { color:var(--muted); font-weight:600; font-size:12px; }
+  .pos { color:var(--pos); } .neg { color:var(--neg); }
+  .transfer { font-size:18px; padding:10px 12px; background:var(--accent-soft); border-radius:10px; margin-bottom:8px; }
+  .transfer b { font-variant-numeric: tabular-nums; }
+  .empty { color:var(--muted); text-align:center; padding:20px 0; }
+  .item { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  .item .grow { flex:1; min-width:120px; }
+  .alloc { width:100%; display:flex; gap:8px; flex-wrap:wrap; padding:6px 0 4px 10px; border-left:3px solid var(--accent-soft); margin-left:4px; }
+  .alloc span { display:flex; align-items:center; gap:4px; font-size:13px; color:var(--muted); }
+  .alloc input { width:70px; padding:4px 6px; }
+  .tag { display:inline-block; font-size:12px; background:var(--accent-soft); color:var(--accent); border-radius:6px; padding:1px 6px; margin-left:4px; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:20px; font-size:14px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.on { opacity:1; }
+  .editing { outline:2px solid var(--accent); }
+</style>
+</head>
+<body>
+<header><input id="tripName" aria-label="旅程名稱"></header>
+<nav><div class="wrap">
+  <button data-tab="exp" class="on">支出</button>
+  <button data-tab="sum">結算</button>
+  <button data-tab="set">設定</button>
+</div></nav>
+
+<main>
+<!-- 支出 -->
+<section id="tab-exp" class="on">
+  <div class="card" id="form">
+    <h2 id="formTitle">新增支出</h2>
+    <div class="row">
+      <div><label>項目</label><input id="fDesc" placeholder="例：晚餐、酒店、車費"></div>
+    </div>
+    <div class="row">
+      <div><label>金額</label><input id="fAmt" type="number" inputmode="decimal" step="0.01" min="0"></div>
+      <div class="narrow"><label>貨幣</label><select id="fCur"></select></div>
+    </div>
+    <div class="row">
+      <div><label>邊個俾錢</label><select id="fPayer"></select></div>
+      <div><label>日期</label><input id="fDate" type="date"></div>
+    </div>
+    <label>邊個有份（右邊係份數，例如細路食少啲可以填 0.5）</label>
+    <div class="who" id="fWho"></div>
+    <div class="btns" style="margin:8px 0 12px">
+      <button class="btn small" id="selAll">全部人</button>
+      <button class="btn small" id="selNone">清除</button>
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="save">加入</button>
+      <button class="btn" id="cancel" style="display:none">取消</button>
+      <button class="btn danger" id="del" style="display:none">刪除</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>支出紀錄 <span class="hint" id="expTotal"></span></h2>
+    <div id="expList"></div>
+  </div>
+</section>
+
+<!-- 結算 -->
+<section id="tab-sum">
+  <div class="card">
+    <h2>要點找數</h2>
+    <div id="transfers"></div>
+    <div class="btns" style="margin-top:10px"><button class="btn small" id="copySummary">複製結算文字（WhatsApp 用）</button></div>
+  </div>
+  <div class="card">
+    <h2>每家人</h2>
+    <table id="hhTable"></table>
+    <p class="hint">「應付」＝ 呢家人自己成員嘅消費，加上佢哋負責嘅共同分擔成員（例如媽媽）嗰份。</p>
+  </div>
+  <div class="card">
+    <h2>每個人用咗幾多</h2>
+    <table id="pTable"></table>
+  </div>
+</section>
+
+<!-- 設定 -->
+<section id="tab-set">
+  <div class="card">
+    <h2>結算單位（邊幾家人夾數）</h2>
+    <div id="hhList"></div>
+    <button class="btn small" id="addHh">＋ 加一家</button>
+  </div>
+  <div class="card">
+    <h2>旅伴</h2>
+    <p class="hint" style="margin-top:0">每個人揀屬於邊家。揀「共同分擔」就可以設定由幾家人按比例分佢嘅數（例如媽媽：兩姊妹各 50%）。「預設份數」係新增支出時嘅預設值。</p>
+    <div id="pList"></div>
+    <button class="btn small" id="addP">＋ 加人</button>
+  </div>
+  <div class="card">
+    <h2>貨幣</h2>
+    <div class="row">
+      <div><label>結算貨幣</label><input id="baseCur" maxlength="5"></div>
+    </div>
+    <p class="hint">其他貨幣：1 單位 = 幾多結算貨幣</p>
+    <div id="curList"></div>
+    <button class="btn small" id="addCur">＋ 加貨幣</button>
+  </div>
+  <div class="card">
+    <h2>分享 / 備份</h2>
+    <p class="hint" style="margin-top:0">資料只係儲喺你部機嘅瀏覽器。用分享連結傳俾家姐，佢打開就會載入同一份數。</p>
+    <div class="btns">
+      <button class="btn" id="shareLink">複製分享連結</button>
+      <button class="btn" id="exportJson">匯出 JSON</button>
+      <button class="btn" id="importJson">匯入 JSON</button>
+      <button class="btn danger" id="reset">全部清除</button>
+    </div>
+    <input type="file" id="fileIn" accept="application/json,.json" style="display:none">
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'trip_share_v1';
+const uid = () => Math.random().toString(36).slice(2, 9);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => new Date().toISOString().slice(0, 10);
+
+function defaultState() {
+  const A = uid(), B = uid();
+  return {
+    v: 1, tripName: '同媽媽去旅行', base: 'HKD',
+    currencies: [{ code: 'JPY', rate: 0.052 }],
+    households: [{ id: A, name: '我' }, { id: B, name: '家姐' }],
+    people: [
+      { id: uid(), name: '我',     weight: 1, alloc: { [A]: 1 } },
+      { id: uid(), name: '家姐',   weight: 1, alloc: { [B]: 1 } },
+      { id: uid(), name: '外甥女', weight: 1, alloc: { [B]: 1 } },
+      { id: uid(), name: '媽媽',   weight: 1, alloc: { [A]: 0.5, [B]: 0.5 } },
+    ],
+    expenses: [],
+  };
+}
+
+let S;
+function load() {
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; }
+  if (!S || !S.people) S = defaultState();
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('on'), 1800);
+}
+
+/* ---------- 計數 ---------- */
+const rateOf = code => code === S.base ? 1 : (+(S.currencies.find(c => c.code === code)?.rate) || 0);
+const fmt = n => (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const hhName = id => S.households.find(h => h.id === id)?.name ?? '?';
+const pName = id => S.people.find(p => p.id === id)?.name ?? '(已刪除)';
+
+// 個人嘅分攤比例 normalise 到總和 = 1
+function allocOf(p) {
+  const a = {}; let t = 0;
+  for (const h of S.households) { const v = +(p?.alloc?.[h.id]) || 0; if (v > 0) { a[h.id] = v; t += v; } }
+  if (t === 0) { return S.households[0] ? { [S.households[0].id]: 1 } : {}; }
+  for (const k in a) a[k] /= t;
+  return a;
+}
+
+function compute() {
+  const pCost = {}, pPaid = {}, hCost = {}, hPaid = {};
+  S.people.forEach(p => { pCost[p.id] = 0; pPaid[p.id] = 0; });
+  S.households.forEach(h => { hCost[h.id] = 0; hPaid[h.id] = 0; });
+  let total = 0;
+  for (const e of S.expenses) {
+    const base = (+e.amount || 0) * rateOf(e.currency);
+    const entries = Object.entries(e.shares || {}).filter(([id, w]) => w > 0 && pCost[id] !== undefined);
+    const W = entries.reduce((s, [, w]) => s + +w, 0);
+    if (!W || !base) continue;
+    total += base;
+    for (const [id, w] of entries) pCost[id] += base * w / W;
+    if (pPaid[e.payer] !== undefined) pPaid[e.payer] += base;
+  }
+  for (const p of S.people) {
+    const a = allocOf(p);
+    for (const h in a) { hCost[h] += pCost[p.id] * a[h]; hPaid[h] += pPaid[p.id] * a[h]; }
+  }
+  const net = {}; S.households.forEach(h => net[h.id] = hPaid[h.id] - hCost[h.id]);
+  return { pCost, pPaid, hCost, hPaid, net, total, transfers: settle(net) };
+}
+
+function settle(net) {
+  const cr = [], dr = [];
+  for (const [id, v] of Object.entries(net)) {
+    const c = Math.round(v * 100);
+    if (c > 0) cr.push([id, c]); else if (c < 0) dr.push([id, -c]);
+  }
+  cr.sort((a, b) => b[1] - a[1]); dr.sort((a, b) => b[1] - a[1]);
+  const out = []; let i = 0, j = 0;
+  while (i < dr.length && j < cr.length) {
+    const m = Math.min(dr[i][1], cr[j][1]);
+    if (m > 0) out.push({ from: dr[i][0], to: cr[j][0], amt: m / 100 });
+    dr[i][1] -= m; cr[j][1] -= m;
+    if (dr[i][1] === 0) i++; if (cr[j][1] === 0) j++;
+  }
+  return out;
+}
+
+/* ---------- 支出表單 ---------- */
+let editing = null;
+
+function curOptions(sel) {
+  return [S.base, ...S.currencies.map(c => c.code)].filter((v, i, a) => v && a.indexOf(v) === i)
+    .map(c => `<option ${c === sel ? 'selected' : ''}>${esc(c)}</option>`).join('');
+}
+
+function renderForm(e) {
+  $('#fCur').innerHTML = curOptions(e?.currency ?? (S.lastCur || S.base));
+  $('#fPayer').innerHTML = S.people.map(p => `<option value="${p.id}" ${p.id === (e?.payer ?? S.lastPayer) ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  $('#fWho').innerHTML = S.people.map(p => {
+    const w = e ? (e.shares?.[p.id] ?? 0) : p.weight;
+    return `<label class="chk"><input type="checkbox" data-p="${p.id}" ${w > 0 ? 'checked' : ''}>${esc(p.name)}</label>
+            <input type="number" step="0.1" min="0" data-w="${p.id}" value="${w > 0 ? w : p.weight}" aria-label="${esc(p.name)} 份數">`;
+  }).join('');
+  $('#fDesc').value = e?.desc ?? '';
+  $('#fAmt').value = e?.amount ?? '';
+  $('#fDate').value = e?.date ?? today();
+  $('#formTitle').textContent = e ? '修改支出' : '新增支出';
+  $('#save').textContent = e ? '儲存' : '加入';
+  $('#cancel').style.display = $('#del').style.display = e ? '' : 'none';
+  $('#form').classList.toggle('editing', !!e);
+}
+
+function readForm() {
+  const amount = parseFloat($('#fAmt').value);
+  if (!(amount > 0)) { toast('請輸入金額'); return null; }
+  const shares = {};
+  document.querySelectorAll('#fWho input[type=checkbox]').forEach(cb => {
+    if (cb.checked) {
+      const w = parseFloat(document.querySelector(`#fWho input[data-w="${cb.dataset.p}"]`).value);
+      if (w > 0) shares[cb.dataset.p] = w;
+    }
+  });
+  if (!Object.keys(shares).length) { toast('最少揀一個人有份'); return null; }
+  return { desc: $('#fDesc').value.trim() || '未命名', amount, currency: $('#fCur').value,
+           payer: $('#fPayer').value, date: $('#fDate').value, shares };
+}
+
+$('#save').onclick = () => {
+  const d = readForm(); if (!d) return;
+  if (editing) Object.assign(S.expenses.find(x => x.id === editing), d);
+  else S.expenses.push({ id: uid(), ...d });
+  S.lastPayer = d.payer; S.lastCur = d.currency;
+  toast(editing ? '已更新' : '已加入');
+  editing = null; save(); renderAll();
+};
+$('#cancel').onclick = () => { editing = null; renderForm(); };
+$('#del').onclick = () => {
+  if (!confirm('刪除呢筆支出？')) return;
+  S.expenses = S.expenses.filter(x => x.id !== editing); editing = null; save(); renderAll(); toast('已刪除');
+};
+$('#selAll').onclick = () => document.querySelectorAll('#fWho input[type=checkbox]').forEach(c => c.checked = true);
+$('#selNone').onclick = () => document.querySelectorAll('#fWho input[type=checkbox]').forEach(c => c.checked = false);
+
+function renderList() {
+  const list = [...S.expenses].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const r = compute();
+  $('#expTotal').textContent = list.length ? `共 ${list.length} 筆・${S.base} ${fmt(r.total)}` : '';
+  $('#expList').innerHTML = list.length ? list.map(e => {
+    const who = Object.entries(e.shares).map(([id, w]) => pName(id) + (w != 1 ? `×${w}` : '')).join('、');
+    const conv = e.currency !== S.base ? `<small>≈ ${S.base} ${fmt(e.amount * rateOf(e.currency))}</small>` : '';
+    return `<div class="exp" data-id="${e.id}">
+      <div class="main"><div class="t">${esc(e.desc)}</div>
+        <div class="s">${esc(e.date || '')}・${esc(pName(e.payer))} 俾・${esc(who)}</div></div>
+      <div class="amt">${esc(e.currency)} ${fmt(e.amount)}${conv}</div></div>`;
+  }).join('') : '<div class="empty">未有支出，喺上面加第一筆啦</div>';
+  document.querySelectorAll('.exp').forEach(el => el.onclick = () => {
+    editing = el.dataset.id; renderForm(S.expenses.find(x => x.id === editing));
+    $('#form').scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+/* ---------- 結算 ---------- */
+function renderSummary() {
+  const r = compute(), B = S.base;
+  $('#transfers').innerHTML = r.transfers.length
+    ? r.transfers.map(t => `<div class="transfer">${esc(hhName(t.from))} → ${esc(hhName(t.to))}　<b>${B} ${fmt(t.amt)}</b></div>`).join('')
+    : `<div class="empty">${S.expenses.length ? '已經打和，唔使找數 🎉' : '未有支出'}</div>`;
+
+  $('#hhTable').innerHTML = `<tr><th>家</th><th>已俾</th><th>應付</th><th>差額</th></tr>` +
+    S.households.map(h => {
+      const n = r.net[h.id];
+      return `<tr><td>${esc(h.name)}</td><td>${fmt(r.hPaid[h.id])}</td><td>${fmt(r.hCost[h.id])}</td>
+        <td class="${n > 0.005 ? 'pos' : n < -0.005 ? 'neg' : ''}">${n > 0.005 ? '+' : ''}${fmt(n)}</td></tr>`;
+    }).join('');
+
+  $('#pTable').innerHTML = `<tr><th>人</th><th>消費</th><th>由邊家負責</th></tr>` +
+    S.people.map(p => {
+      const a = allocOf(p);
+      const who = Object.entries(a).map(([h, f]) => esc(hhName(h)) + (f < 0.9999 ? ` ${Math.round(f * 1000) / 10}%` : '')).join('、');
+      return `<tr><td>${esc(p.name)}</td><td>${fmt(r.pCost[p.id])}</td><td style="font-size:12px">${who}</td></tr>`;
+    }).join('') + `<tr><td><b>總數</b></td><td><b>${fmt(r.total)}</b></td><td></td></tr>`;
+}
+
+function summaryText() {
+  const r = compute(), B = S.base;
+  const lines = [`【${S.tripName}】結算`, `總支出：${B} ${fmt(r.total)}`, ''];
+  for (const h of S.households)
+    lines.push(`${h.name}：已俾 ${fmt(r.hPaid[h.id])}，應付 ${fmt(r.hCost[h.id])}`);
+  lines.push('');
+  if (r.transfers.length) r.transfers.forEach(t => lines.push(`👉 ${hhName(t.from)} 俾 ${hhName(t.to)} ${B} ${fmt(t.amt)}`));
+  else lines.push('唔使找數');
+  lines.push('', '每人消費：');
+  S.people.forEach(p => lines.push(`・${p.name} ${fmt(r.pCost[p.id])}`));
+  return lines.join('\n');
+}
+$('#copySummary').onclick = () => copy(summaryText(), '已複製結算文字');
+
+/* ---------- 設定 ---------- */
+function renderSettings() {
+  $('#hhList').innerHTML = S.households.map(h => `
+    <div class="item"><input class="grow" data-hh="${h.id}" value="${esc(h.name)}">
+    <button class="btn small danger" data-delhh="${h.id}">刪除</button></div>`).join('');
+
+  $('#pList').innerHTML = S.people.map(p => {
+    const a = allocOf(p); const keys = Object.keys(a);
+    const mode = keys.length === 1 ? keys[0] : 'shared';
+    const opts = S.households.map(h => `<option value="${h.id}" ${mode === h.id ? 'selected' : ''}>屬於：${esc(h.name)}</option>`).join('')
+      + (S.households.length > 1 ? `<option value="shared" ${mode === 'shared' ? 'selected' : ''}>共同分擔</option>` : '');
+    const alloc = mode === 'shared' ? `<div class="alloc">${S.households.map(h =>
+      `<span>${esc(h.name)} <input type="number" min="0" step="1" data-alloc="${p.id}" data-h="${h.id}" value="${Math.round((a[h.id] || 0) * 1000) / 10}">%</span>`).join('')}</div>` : '';
+    return `<div class="item">
+      <input class="grow" data-pname="${p.id}" value="${esc(p.name)}" aria-label="名">
+      <select data-pmode="${p.id}" style="width:auto">${opts}</select>
+      <span class="hint">份數</span><input type="number" step="0.1" min="0" data-pw="${p.id}" value="${p.weight}" style="width:64px">
+      <button class="btn small danger" data-delp="${p.id}">✕</button>${alloc}</div>`;
+  }).join('');
+
+  $('#baseCur').value = S.base;
+  $('#curList').innerHTML = S.currencies.map((c, i) => `
+    <div class="item"><input data-cc="${i}" value="${esc(c.code)}" style="width:80px" maxlength="5">
+    <span class="hint">1 ${esc(c.code)} =</span>
+    <input type="number" step="any" min="0" data-cr="${i}" value="${c.rate}" style="width:110px">
+    <span class="hint">${esc(S.base)}</span>
+    <button class="btn small danger" data-delc="${i}">✕</button></div>`).join('');
+}
+
+document.addEventListener('change', ev => {
+  const t = ev.target, d = t.dataset;
+  if (d.hh) S.households.find(h => h.id === d.hh).name = t.value.trim() || '未命名';
+  else if (d.pname) S.people.find(p => p.id === d.pname).name = t.value.trim() || '未命名';
+  else if (d.pw) S.people.find(p => p.id === d.pw).weight = Math.max(0, parseFloat(t.value) || 0);
+  else if (d.pmode) {
+    const p = S.people.find(p => p.id === d.pmode);
+    if (t.value === 'shared') { p.alloc = {}; S.households.forEach(h => p.alloc[h.id] = 1 / S.households.length); }
+    else p.alloc = { [t.value]: 1 };
+  } else if (d.alloc) {
+    const p = S.people.find(p => p.id === d.alloc);
+    p.alloc = { ...allocOf(p) }; p.alloc[d.h] = Math.max(0, parseFloat(t.value) || 0) / 100;
+    // 其餘自動補足，令總和 = 100%（只得兩家時最直觀）
+    const others = S.households.filter(h => h.id !== d.h);
+    if (others.length === 1) p.alloc[others[0].id] = Math.max(0, 1 - p.alloc[d.h]);
+  } else if (d.cc !== undefined) {
+    const old = S.currencies[d.cc].code, nw = t.value.trim().toUpperCase();
+    S.currencies[d.cc].code = nw; S.expenses.forEach(e => { if (e.currency === old) e.currency = nw; });
+  } else if (d.cr !== undefined) S.currencies[d.cr].rate = parseFloat(t.value) || 0;
+  else if (t.id === 'baseCur') {
+    const old = S.base, nw = t.value.trim().toUpperCase() || 'HKD';
+    S.base = nw; S.expenses.forEach(e => { if (e.currency === old) e.currency = nw; });
+  } else if (t.id === 'tripName') S.tripName = t.value.trim() || '旅程';
+  else return;
+  save(); renderAll(true);
+});
+
+document.addEventListener('click', ev => {
+  const d = ev.target.dataset; if (!d) return;
+  if (d.delhh) {
+    if (S.households.length <= 1) return toast('最少要有一家');
+    if (!confirm(`刪除「${hhName(d.delhh)}」？屬於佢嘅人會轉去第一家。`)) return;
+    S.households = S.households.filter(h => h.id !== d.delhh);
+    S.people.forEach(p => { delete p.alloc[d.delhh]; if (!Object.keys(p.alloc).length) p.alloc = { [S.households[0].id]: 1 }; });
+  } else if (d.delp) {
+    const used = S.expenses.some(e => e.payer === d.delp || e.shares[d.delp]);
+    if (used) return toast('有支出用緊呢個人，請先改返啲支出');
+    if (!confirm(`刪除「${pName(d.delp)}」？`)) return;
+    S.people = S.people.filter(p => p.id !== d.delp);
+  } else if (d.delc !== undefined) {
+    const c = S.currencies[d.delc];
+    if (S.expenses.some(e => e.currency === c.code)) return toast('有支出用緊呢個貨幣');
+    S.currencies.splice(d.delc, 1);
+  } else return;
+  save(); renderAll();
+});
+
+$('#addHh').onclick = () => { S.households.push({ id: uid(), name: '新一家' }); save(); renderAll(); };
+$('#addP').onclick = () => { S.people.push({ id: uid(), name: '新旅伴', weight: 1, alloc: { [S.households[0].id]: 1 } }); save(); renderAll(); };
+$('#addCur').onclick = () => { S.currencies.push({ code: 'USD', rate: 7.8 }); save(); renderAll(); };
+
+/* ---------- 分享 / 備份 ---------- */
+const b64enc = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64dec = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
+
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg); }
+  catch { prompt('複製以下內容：', text); }
+}
+$('#shareLink').onclick = () => {
+  const { lastPayer, lastCur, ...data } = S;
+  copy(location.href.split('#')[0] + '#d=' + b64enc(JSON.stringify(data)), '已複製分享連結');
+};
+$('#exportJson').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
+  a.download = `${S.tripName || 'trip'}.json`; a.click();
+};
+$('#importJson').onclick = () => $('#fileIn').click();
+$('#fileIn').onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  try { adopt(JSON.parse(await f.text())); } catch { toast('檔案讀唔到'); }
+  ev.target.value = '';
+};
+$('#reset').onclick = () => {
+  if (!confirm('清除所有資料，返回預設？')) return;
+  S = defaultState(); save(); editing = null; renderAll(); toast('已重設');
+};
+
+function adopt(data) {
+  if (!data || !Array.isArray(data.people) || !Array.isArray(data.households) || !Array.isArray(data.expenses))
+    return toast('資料格式唔啱');
+  if (S.expenses.length && !confirm('載入新資料會取代你部機而家嘅紀錄，繼續？')) return;
+  S = { ...data, currencies: data.currencies || [] }; save(); editing = null; renderAll(); toast('已載入');
+}
+
+function checkHash() {
+  const m = location.hash.match(/^#d=(.+)$/); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try { adopt(JSON.parse(b64dec(m[1]))); } catch { toast('分享連結壞咗'); }
+}
+
+/* ---------- 其他 ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 'tab-' + b.dataset.tab));
+  window.scrollTo(0, 0);
+});
+
+function renderAll(keepForm) {
+  $('#tripName').value = S.tripName;
+  document.title = S.tripName + '｜旅程夾數';
+  if (!keepForm || !editing) renderForm(editing ? S.expenses.find(x => x.id === editing) : null);
+  renderList(); renderSummary(); renderSettings();
+}
+
+load(); renderAll(); checkHash();
+</script>
+</body>
+</html>
