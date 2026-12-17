@@ -93,6 +93,40 @@
   .av.lg { width:52px; height:52px; font-size:22px; }
   .avs { display:flex; } .avs .av { box-shadow:0 0 0 2px var(--tc, var(--card)); } .avs .av + .av { margin-left:-7px; }
 
+  /* ---------- 首頁 ---------- */
+  :root { --sky1:#bfe7da; --sky2:#f2f2f7; --sun:#ffc94d; --cloud:#fff; --m1:#a9dcc9; --m2:#5fb697; --m3:#1d7a62; }
+  :root[data-theme=dark] { --sky1:#0b3a30; --sky2:#000; --sun:#efe3b0; --cloud:rgba(255,255,255,.12); --m1:#163f35; --m2:#145a48; --m3:#0f7058; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --sky1:#0b3a30; --sky2:#000; --sun:#efe3b0; --cloud:rgba(255,255,255,.12); --m1:#163f35; --m2:#145a48; --m3:#0f7058; } }
+  .content.home { padding-top:0; }
+  .hm { position:relative; margin:0 calc(-1 * var(--sr)) 6px calc(-1 * var(--sl)); height:calc(var(--st) + clamp(250px, 40vh, 360px)); overflow:hidden; }
+  .hm-art { position:absolute; inset:0; width:100%; height:100%; }
+  .hm-tx { position:relative; padding:calc(var(--st) + 22px) var(--sr) 0 var(--sl); max-width:672px; margin:0 auto; }
+  .hm-tx .hi { font-size:17px; font-weight:600; color:var(--m3); }
+  .hm-tx h1 { font-size:36px; line-height:1.1; margin:4px 0 6px; font-weight:800; }
+  .hm-tx p { margin:0; font-size:16px; color:var(--ink2); }
+  .tk { display:block; width:100%; border:none; padding:0; margin-bottom:16px; border-radius:20px; background:var(--card); text-align:left; overflow:hidden;
+        box-shadow:0 8px 24px rgba(0,0,0,.08), 0 0 0 .5px var(--sep); transition:transform .15s; }
+  .tk:active { transform:scale(.98); }
+  .tk-top { position:relative; background:var(--tc); color:#fff; padding:16px 18px 14px; }
+  .tk-top > svg { position:absolute; right:14px; top:14px; width:44px; height:44px; fill:rgba(255,255,255,.22); transform:rotate(45deg); }
+  .tk-top .n { font-size:22px; font-weight:700; line-height:1.2; padding-right:52px; overflow-wrap:anywhere; }
+  .tk-top .d { font-size:14px; opacity:.85; margin-top:2px; }
+  .tk-top .tot { font-size:30px; font-weight:800; margin-top:12px; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .tk-top .tot small { font-size:15px; font-weight:600; opacity:.85; margin-right:6px; }
+  .tk-perf { position:relative; height:14px; background:linear-gradient(to right, var(--sep) 50%, transparent 0) 0 50% / 10px 1px repeat-x; margin:0 14px; }
+  .tk-perf::before, .tk-perf::after { content:""; position:absolute; top:-1px; width:16px; height:16px; border-radius:50%; background:var(--bg); }
+  .tk-perf::before { left:-22px; } .tk-perf::after { right:-22px; }
+  .tk-bot { display:flex; align-items:center; gap:10px; padding:2px 16px 14px; }
+  .tk-bot .avs { --tc:var(--card); }
+  .tk-bot .st { flex:1; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tk-bot .st b { color:var(--accent); }
+  .tk-bot .st.muted { color:var(--ink2); }
+  .intro { background:var(--card); border-radius:20px; padding:6px 16px; }
+  .it { display:flex; gap:14px; padding:14px 0; align-items:flex-start; }
+  .it + .it { border-top:.5px solid var(--sep); }
+  .it .no { width:32px; height:32px; flex:none; border-radius:16px; background:var(--soft); color:var(--accent); font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .it b { font-size:17px; } .it div div { font-size:14px; color:var(--ink2); margin-top:2px; }
+  .cta svg { width:20px; height:20px; vertical-align:-4px; margin-right:6px; }
   /* ---------- 首頁卡 ---------- */
   .tc { position:relative; display:block; width:100%; border:none; border-radius:20px; padding:18px; margin-bottom:14px; text-align:left; color:#fff; background:var(--tc);
         box-shadow:0 8px 22px rgba(0,0,0,.12); transition:transform .15s; }
@@ -593,23 +627,52 @@ function restoreNav() {
 /* ================= 畫面 ================= */
 const SCREENS = { home: homeV, trip: tripV, settle: settleV, settings: settingsV, people: peopleV, expense: expenseV, setup: setupV };
 
+const HERO = `<svg class="hm-art" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient></defs>
+  <rect width="400" height="260" fill="url(#sky)"/>
+  <circle cx="340" cy="74" r="40" fill="var(--sun)" opacity=".22"/><circle cx="340" cy="74" r="24" fill="var(--sun)"/>
+  <g fill="var(--cloud)"><path transform="translate(200 62)" d="M34 112a15 15 0 0 1 28-7 12 12 0 0 1 21 6 10 10 0 0 1 1 20H38a10 10 0 0 1-4-19z"/>
+    <path d="M214 58a11 11 0 0 1 20-5 9 9 0 0 1 15 5 7 7 0 0 1 1 14h-33a7 7 0 0 1-3-14z"/></g>
+  <path d="M24 176C100 112 176 160 254 92" fill="none" stroke="var(--m3)" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round" opacity=".55"/>
+  <path transform="translate(248 72) rotate(58 12 12)" fill="var(--m3)" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/>
+  <path d="M0 196 50 158l40 22 60-54 55 50 45-28 50 36 50-44 50 38v82H0Z" fill="var(--m1)"/>
+  <path d="M0 220c60-35 110-15 160-27s100-28 150 2 70 6 90-4v69H0Z" fill="var(--m2)"/>
+  <path d="M0 240c80-22 150-6 220-14s120-16 180-2v36H0Z" fill="var(--m3)"/>
+  <path d="M0 254c100-10 300-8 400-2v8H0Z" fill="var(--bg)"/>
+</svg>`;
+function greet() { const h = new Date().getHours(); return h < 5 ? '夜喇' : h < 12 ? '早晨' : h < 18 ? '午安' : '晚上好'; }
+
 function homeV(n, idx) {
   const trips = Object.values(S.trips).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
-  return `${navbar(n, idx)}
-  <div class="content"><div class="in">
-    <h1 class="lt">旅程</h1><div class="sync" data-sync>${esc(syncText)}</div>
-    ${trips.length ? trips.map(t => {
-      const r = compute(t), col = T_COLORS[hash(t.id) % T_COLORS.length];
-      return `<button class="tc" data-open="${esc(t.id)}" style="--tc:${col}">
-        <svg class="go" viewBox="0 0 8 13" aria-hidden="true"><path d="m1.5 1.5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  const cards = trips.map(t => {
+    const r = compute(t), col = T_COLORS[hash(t.id) % T_COLORS.length], x = r.transfers[0];
+    const status = !t.expenses.length ? '<span class="st muted">未有消費</span>'
+      : !x ? '<span class="st muted">打和，唔使找數</span>'
+      : `<span class="st">${esc(gName(t, x.from))} → ${esc(gName(t, x.to))}　<b>${esc(t.base)} ${fmt(x.amt)}</b>${r.transfers.length > 1 ? ` ＋${r.transfers.length - 1}` : ''}</span>`;
+    return `<button class="tk" data-open="${esc(t.id)}" style="--tc:${col}">
+      <div class="tk-top">${svg(CATS['機票'][1])}
         <div class="n">${esc(t.name)}</div><div class="d">${esc(dateRange(t))}・${t.expenses.length} 筆消費</div>
-        <div class="tot"><small>${esc(t.base)}</small>${fmt(r.total)}</div>
-        <div class="ft"><div class="avs">${t.groups.map(g => gAv(t, g.id, 'sm')).join('')}</div><span>${esc(settleLine(t, r).split('\n')[0])}</span></div>
-      </button>`;
-    }).join('') : `<div class="empty">${SUITCASE}<div>${loading ? '載入中…' : '未有行程'}</div>
-      <div style="font-size:15px;margin-top:4px">${loading ? '' : '撳下面「新增行程」開始'}</div></div>`}
-  </div></div>
-  <div class="dock"><div class="dk"><button class="cta" data-a="new">＋ 新增行程</button></div></div>`;
+        <div class="tot"><small>${esc(t.base)}</small>${fmt(r.total)}</div></div>
+      <div class="tk-perf"></div>
+      <div class="tk-bot"><div class="avs">${t.groups.map(g => gAv(t, g.id)).join('')}</div>${status}${CHEV_R}</div>
+    </button>`;
+  }).join('');
+  const intro = `<div class="intro">
+      <div class="it"><span class="no">1</span><div><b>建立行程</b><div>分好組：邊幾家人、邊個共同分擔</div></div></div>
+      <div class="it"><span class="no">2</span><div><b>一路加消費</b><div>機票、酒店、食飯，邊個俾都得，外幣都得</div></div></div>
+      <div class="it"><span class="no">3</span><div><b>即時結算</b><div>自動計邊個要俾返幾多錢俾邊個</div></div></div>
+    </div>`;
+  return `${navbar(n, idx)}
+  <div class="content home"><div class="hm">${HERO}
+      <div class="hm-tx"><div class="hi">${greet()}！</div><h1>${trips.length ? '下一站去邊？' : '一齊去旅行'}</h1>
+      <p>${trips.length ? '同屋企人夾旅費，一撳就計掂' : '旅費點夾，交俾我計'}</p></div></div>
+    <div class="in">
+      <div class="sync" data-sync>${esc(syncText)}</div>
+      ${loading ? '<div class="empty">載入中…</div>' : trips.length
+        ? `<div class="gh" style="margin-top:4px">我的行程・${trips.length}</div>${cards}`
+        : `<div class="gh" style="margin-top:4px">三步搞掂</div>${intro}`}
+    </div></div>
+  <div class="dock"><div class="dk"><button class="cta" data-a="new">${PLUS}新增行程</button></div></div>`;
 }
 
 function setupV(n, idx) {
