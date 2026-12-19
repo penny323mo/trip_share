@@ -231,6 +231,11 @@
   .bars { height:4px; border-radius:2px; background:var(--fill); overflow:hidden; margin-top:8px; }
   .bars i { display:block; height:100%; border-radius:2px; background:var(--ink); opacity:.75; }
   .pos { color:var(--accent); } .neg { color:var(--neg); }
+  .mark { margin-top:16px; width:100%; height:44px; border:none; border-radius:12px; background:rgba(127,127,127,.22); color:inherit; font-size:15px; font-weight:600; }
+  .mark:active { opacity:.6; }
+  .qp { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .qp button { border:none; background:var(--fill); border-radius:16px; padding:6px 12px; font-size:14px; min-height:34px; }
+  .qp button:active { opacity:.6; }
 
   /* 對話框 / toast */
   .al { position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.35); padding:20px; }
@@ -300,6 +305,9 @@ const CATS = {
 };
 const CAT_NAMES = Object.keys(CATS);
 const catIcon = c => `<span class="ci">${svg((CATS[c] || CATS['其他'])[1])}</span>`;
+const PAY_ICON = `<span class="ci" style="background:var(--soft)"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:var(--accent);opacity:1"><path d="M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg></span>`;
+const isPay = e => e.kind === 'pay';
+const baseAmt = (t, e) => (+e.amount || 0) * rateOf(t, e.currency);
 const G_COLORS = ['#636366', '#5f7a70', '#8a7560', '#56657c', '#7d5f69', '#4f6b5e'];
 const T_COLORS = ['#1b1b1d', '#123a31', '#1c2a3b', '#3a2c24', '#2c2433', '#263a2e'];
 const hash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -373,6 +381,10 @@ function compute(t) {
   let total = 0;
   for (const e of t.expenses) {
     const amt = (+e.amount || 0) * rateOf(t, e.currency);
+    if (e.kind === 'pay') {   // 找數紀錄：from 俾咗錢 to
+      if (e.paidBy in gPaid && e.to in gPaid) { gPaid[e.paidBy] += amt; gPaid[e.to] -= amt; }
+      continue;
+    }
     const sh = sharesOf(t, e), W = sh.reduce((s, [, w]) => s + +w, 0);
     if (!amt || !W) continue;
     total += amt; cat[e.cat || '其他'] = (cat[e.cat || '其他'] || 0) + amt;
@@ -624,7 +636,7 @@ function homeV(n, idx) {
     const status = !t.expenses.length ? '<span>未有消費</span>' : !x ? '<span>打和，唔使找數</span>'
       : `<span>${esc(gName(t, x.from))} 俾 ${esc(gName(t, x.to))}　<b>${esc(t.base)} ${fmt(x.amt)}</b>${r.transfers.length > 1 ? `　+${r.transfers.length - 1}` : ''}</span>`;
     return `<button class="wc" data-open="${esc(t.id)}" style="--tc:${col}">
-      <div class="hd"><div class="n">${esc(t.name)}</div><div class="cnt">${t.expenses.length} 筆</div></div>
+      <div class="hd"><div class="n">${esc(t.name)}</div><div class="cnt">${t.expenses.filter(e => !isPay(e)).length} 筆</div></div>
       <div class="d">${esc(dateRange(t))}</div>
       <div class="lb">總消費</div><div class="tot"><small>${esc(t.base)}</small>${fmt(r.total)}</div>
       <div class="ft">${status}${CHEV_R}</div>
@@ -699,8 +711,11 @@ function tripV(n, idx) {
   const list = [...t.expenses].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const days = []; for (const e of list) { const last = days[days.length - 1]; if (last && last.d === (e.date || '')) last.e.push(e); else days.push({ d: e.date || '', e: [e] }); }
   const rows = days.map(day => {
-    const tot = day.e.reduce((s, e) => s + (+e.amount || 0) * rateOf(t, e.currency), 0);
+    const tot = day.e.filter(e => !isPay(e)).reduce((s, e) => s + baseAmt(t, e), 0);
     return `<div class="dh"><span>${esc(fmtDay(day.d))}</span><span>${esc(t.base)} ${fmt(tot)}</span></div><div class="list" style="--inset:62px">${day.e.map(e => {
+      if (isPay(e)) return `<button class="row" data-payid="${esc(e.id)}">${PAY_ICON}
+        <div class="m"><div class="t">找數</div><div class="s">${esc(gName(t, e.paidBy))} 俾咗 ${esc(gName(t, e.to))}</div></div>
+        <div class="r pos">${esc(e.currency)} ${fmt(e.amount)}</div></button>`;
       const conv = e.currency !== t.base ? `<small>≈ ${esc(t.base)} ${fmt(e.amount * rateOf(t, e.currency))}</small>` : '';
       return `<button class="row" data-eid="${esc(e.id)}">${catIcon(e.cat)}
         <div class="m"><div class="t">${esc(e.desc || e.cat || '消費')}</div><div class="s">${esc(gName(t, e.paidBy))} 俾${e.shares ? '・部分人有份' : ''}</div></div>
@@ -750,7 +765,8 @@ function expenseV(n, idx) {
 
     <div class="gh">邊個有份</div>
     <div class="segc"><button data-split="all" class="${custom ? '' : 'on'}">全部人（按份數）</button><button data-split="custom" class="${custom ? 'on' : ''}">揀人</button></div>
-    ${custom ? `<div class="list" style="margin-top:10px;--inset:52px">${t.people.map(p => { const w = +(e.shares[p.id]) || 0; return `
+    ${custom ? `<div class="qp">${t.groups.map(g => `<button data-only="${esc(g.id)}">只有${esc(g.name)}</button>`).join('')}<button data-only="*">全部</button></div>
+    <div class="list" style="margin-top:10px;--inset:52px">${t.people.map(p => { const w = +(e.shares[p.id]) || 0; return `
       <div class="row"><button class="ck ${w > 0 ? 'on' : ''}" data-sp="${esc(p.id)}" aria-label="${esc(p.name)} 有份" aria-pressed="${w > 0}" style="border-style:solid">${w > 0 ? TICK : ''}</button>
         <div class="m t">${esc(p.name)}</div>
         <input class="wt" type="number" inputmode="decimal" step="0.5" min="0" data-sw="${esc(p.id)}" value="${w > 0 ? w : p.weight}" aria-label="${esc(p.name)} 份數"><span class="hint" style="font-size:13px;color:var(--ink2)">份</span></div>`; }).join('')}</div>`
@@ -767,7 +783,8 @@ function settleV(n, idx) {
   <div class="content" style="padding-bottom:calc(40px + var(--sb))"><div class="in">
     <h1 class="lt">結算</h1>
     ${r.transfers.length ? r.transfers.map(x => `<div class="hero"><div class="pair"><b>${esc(gName(t, x.from))}</b><span>要俾</span><b>${esc(gName(t, x.to))}</b></div>
-        <div class="v"><small>${B}</small>${fmt(x.amt)}</div></div>`).join('')
+        <div class="v"><small>${B}</small>${fmt(x.amt)}</div>
+        <button class="mark" data-markpay="${esc(x.from)}|${esc(x.to)}|${x.amt}">記錄已找數</button></div>`).join('')
       : `<div class="hero"><div class="k">結果</div><div class="v" style="font-size:28px">${t.expenses.length ? '打和，唔使找數' : '未有消費'}</div></div>`}
 
     <div class="gh">每組</div>
@@ -775,7 +792,11 @@ function settleV(n, idx) {
       <div class="m"><div class="t">${esc(g.name)} <span style="color:var(--ink2);font-size:14px">${num(u[g.id])} 份</span></div>
       <div class="s" style="white-space:normal">已俾 ${fmt(r.gPaid[g.id])}・應付 ${fmt(r.gCost[g.id])}</div></div>
       <div class="r ${v > 0.005 ? 'pos' : v < -0.005 ? 'neg' : ''}" style="font-weight:600">${v > 0.005 ? '+' : ''}${fmt(v)}</div></div>`; }).join('')}</div>
-    <p class="gf">正數＝俾多咗，要收返錢；負數＝要俾錢。</p>
+    <p class="gf">正數＝俾多咗，要收返錢；負數＝要俾錢。${t.expenses.some(isPay) ? '已計埋下面嘅找數紀錄。' : ''}</p>
+
+    ${t.expenses.some(isPay) ? `<div class="gh">找數紀錄</div><div class="list" style="--inset:68px">${t.expenses.filter(isPay).map(e => `<button class="row" data-payid="${esc(e.id)}">${PAY_ICON}
+      <div class="m"><div class="t">${esc(gName(t, e.paidBy))} 俾咗 ${esc(gName(t, e.to))}</div><div class="s">${esc(fmtDay(e.date))}</div></div>
+      <div class="r pos">${B} ${fmt(baseAmt(t, e))}</div></button>`).join('')}</div>` : ''}
 
     <div class="gh">每類消費</div>
     <div class="list" style="--inset:62px">${cats.length ? cats.map(([c, v]) => `<div class="row">${catIcon(c)}<div class="m"><div class="t">${esc(c)}</div>
@@ -787,7 +808,7 @@ function settleV(n, idx) {
       <div class="s">${num(+p.weight || 0)} 份・${Object.entries(allocOf(t, p)).map(([g, f]) => `${esc(gName(t, g))}${f < 0.9999 ? ` ${pct(f)}%` : ''}`).join(' / ')}</div></div>
       <div class="r">${fmt(r.pCost[p.id])}</div></div>`).join('')}</div>
 
-    <div class="list" style="margin-top:24px"><button class="row" data-a="copySum" style="justify-content:center;color:var(--accent)">複製結算文字（WhatsApp 用）</button></div>
+    <div class="list" style="margin-top:24px"><button class="row" data-a="copySum" style="justify-content:center;color:var(--accent)">${canShare() ? '分享結算（WhatsApp 等）' : '複製結算文字（WhatsApp 用）'}</button></div>
   </div></div>`;
 }
 
@@ -847,6 +868,7 @@ async function copy(text, msg) {
   catch { dialog('請手動複製以下內容：', { extra: `<textarea readonly>${esc(text)}</textarea>`, cancel: '' }); }
 }
 const isSetup = () => top().s === 'setup';
+const canShare = () => !IN_CLAUDE && typeof navigator.share === 'function';
 function saveIfReal() { if (!isSetup()) persist(); }
 function refreshUnits() { const el = document.querySelector('#units'); if (el) { const t = tripOf(); if (t) el.innerHTML = unitsHTML(t); } }
 const editT = () => { const n = top(); return n.s === 'setup' ? draft : S.trips[n.id]; };
@@ -856,6 +878,8 @@ function summaryText(t) {
   const L = [`【${t.name}】結算`, `總消費：${B} ${fmt(r.total)}`, ''];
   for (const g of t.groups) L.push(`${g.name}（${num(u[g.id])} 份）：已俾 ${fmt(r.gPaid[g.id])}，應付 ${fmt(r.gCost[g.id])}`);
   L.push('');
+  const pays = t.expenses.filter(isPay);
+  if (pays.length) { L.push('已找數：'); pays.forEach(e => L.push(`・${gName(t, e.paidBy)} 俾咗 ${gName(t, e.to)} ${e.currency} ${fmt(e.amount)}`)); L.push(''); }
   if (r.transfers.length) r.transfers.forEach(x => L.push(`👉 ${gName(t, x.from)} 要俾 ${gName(t, x.to)} ${B} ${fmt(x.amt)}`));
   else L.push('唔使找數');
   return L.join('\n');
@@ -937,6 +961,26 @@ document.addEventListener('click', async ev => {
   if (d.open) { subscribeTrip(d.open); return push({ s: 'trip', id: d.open }); }
   if (d.eid) { ex = JSON.parse(JSON.stringify(t.expenses.find(e => e.id === d.eid))); return push({ s: 'expense', id: t.id }); }
   if (d.paid) { readExpense(); ex.paidBy = d.paid; return renderTop(); }
+  if (d.only) {
+    readExpense();
+    ex.shares = Object.fromEntries((d.only === '*' ? t.people : members(t, t.groups.find(g => g.id === d.only))).map(p => [p.id, p.weight || 1]));
+    return renderTop();
+  }
+  if (d.markpay) {
+    const [from, to, amt] = d.markpay.split('|');
+    const v = await dialog(`記錄 ${gName(t, from)} 已經俾咗 ${gName(t, to)} 幾多？`, { extra: `<input inputmode="decimal" value="${amt}" aria-label="金額">`, ok: '記錄' });
+    const a = parseFloat(String(v || '').replace(/,/g, ''));
+    if (!(a > 0)) return;
+    t.expenses.push({ id: uid(), kind: 'pay', cat: '找數', desc: '', amount: Math.round(a * 100) / 100, currency: t.base, paidBy: from, to, date: today(), shares: null });
+    persist(); renderTop(); return toast('已記錄找數');
+  }
+  if (d.payid) {
+    const e = t.expenses.find(e => e.id === d.payid);
+    if (await ask(`刪除「${gName(t, e.paidBy)} 俾咗 ${gName(t, e.to)} ${e.currency} ${fmt(e.amount)}」呢筆找數紀錄？`)) {
+      t.expenses = t.expenses.filter(x => x.id !== d.payid); persist(); renderTop(); toast('已刪除');
+    }
+    return;
+  }
   if (d.cat) { readExpense(); ex.cat = d.cat; return renderTop(); }
   if (d.sp) { readExpense(); if (ex.shares[d.sp]) delete ex.shares[d.sp]; else ex.shares[d.sp] = parseFloat($(`input[data-sw="${d.sp}"]`).value) || t.people.find(p => p.id === d.sp).weight || 1; return renderTop(); }
   if (d.split) {
@@ -952,7 +996,7 @@ document.addEventListener('click', async ev => {
     t.people = t.people.filter(p => p.id !== d.delp); saveIfReal(); return renderTop();
   }
   if (d.delg) {
-    if (t.expenses.some(e => e.paidBy === d.delg)) return toast('有消費係呢組俾嘅，請先改返');
+    if (t.expenses.some(e => e.paidBy === d.delg || e.to === d.delg)) return toast('有消費或者找數紀錄關於呢組，請先改返');
     const g = t.groups.find(g => g.id === d.delg);
     if (!isSetup() && !await ask(`刪除「${g.name}」同組入面嘅人？`)) return;
     t.groups = t.groups.filter(x => x.id !== d.delg);
@@ -1002,7 +1046,10 @@ document.addEventListener('click', async ev => {
     case 'delExp':
       if (!await ask('刪除呢筆消費？')) break;
       t.expenses = t.expenses.filter(e => e.id !== ex.id); persist(); back(); toast('已刪除'); break;
-    case 'copySum': copy(summaryText(t), '已複製結算文字'); break;
+    case 'copySum':
+      if (canShare()) { try { await navigator.share({ title: t.name + ' 結算', text: summaryText(t) }); } catch (err) { if (err && err.name !== 'AbortError') copy(summaryText(t), '已複製結算文字'); } }
+      else copy(summaryText(t), '已複製結算文字');
+      break;
     case 'addCur': {
       const code = (await askInput('外幣代號（例如 JPY、TWD、USD）', 'JPY') || '').trim().toUpperCase();
       if (!code || code === t.base || t.currencies.some(c => c.code === code)) break;
