@@ -231,6 +231,15 @@
   .bars { height:4px; border-radius:2px; background:var(--fill); overflow:hidden; margin-top:8px; }
   .bars i { display:block; height:100%; border-radius:2px; background:var(--ink); opacity:.75; }
   .pos { color:var(--accent); } .neg { color:var(--neg); }
+  .sw { position:relative; overflow:hidden; transition:height .22s var(--ease), opacity .22s; }
+  .sw + .sw::before { content:""; position:absolute; z-index:2; top:0; right:0; left:var(--inset, 16px); height:.5px; background:var(--sep); }
+  .sw > .row { position:relative; background:var(--card); transition:transform .3s var(--ease); z-index:1; }
+  .swdel { position:absolute; right:0; top:0; bottom:0; width:88px; border:none; background:var(--neg); color:#fff; font-size:15px; font-weight:600; transition:width .2s var(--ease); visibility:hidden; }
+  .sw.on .swdel { visibility:visible; }
+  .sw.full .swdel { width:100%; }
+  .sw.gone { height:0 !important; opacity:0; }
+  .toast.act { pointer-events:auto; display:flex; align-items:center; gap:14px; padding:8px 8px 8px 18px; }
+  .toast button { border:none; background:rgba(127,127,127,.3); color:inherit; font-weight:700; font-size:14px; border-radius:14px; padding:6px 14px; }
   .mark { margin-top:16px; width:100%; height:44px; border:none; border-radius:12px; background:rgba(127,127,127,.22); color:inherit; font-size:15px; font-weight:600; }
   .mark:active { opacity:.6; }
   .qp { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
@@ -571,6 +580,33 @@ window.addEventListener('popstate', e => {
 /* 左邊邊位撥返上一版（好似 iPhone） */
 let G = null;
 const app = $('#app');
+/* 消費向左掃：顯示「刪除」；掃盡即刻刪 */
+let SW = null, swipedAt = 0;
+function closeSwipe(row) { setTimeout(() => !row.classList.contains('open') && row.parentNode?.classList.remove('on'), 320); row.style.transition = ''; row.style.transform = ''; row.classList.remove('open'); }
+app.addEventListener('touchstart', e => {
+  const row = e.target.closest('.sw > .row'); const t = e.touches[0];
+  if (!row || t.clientX <= 28 || animating) return;
+  const other = document.querySelector('.sw .row.open'); if (other && other !== row) closeSwipe(other);
+  SW = { row, x0: t.clientX, y0: t.clientY, x: 0, lock: null, base: row.classList.contains('open') ? -88 : 0 };
+}, { passive: true });
+app.addEventListener('touchmove', e => {
+  if (!SW) return;
+  const t = e.touches[0], dx = t.clientX - SW.x0, dy = t.clientY - SW.y0;
+  if (!SW.lock) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; SW.lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (SW.lock === 'y') { SW = null; return; } }
+  e.preventDefault(); SW.row.parentNode.classList.add('on');
+  SW.x = Math.min(0, SW.base + dx);
+  SW.row.style.transition = 'none'; SW.row.style.transform = `translateX(${SW.x}px)`;
+  SW.row.parentNode.classList.toggle('full', SW.x < -SW.row.offsetWidth * 0.55);
+}, { passive: false });
+app.addEventListener('touchend', () => {
+  if (!SW) return; const s = SW; SW = null; if (!s.lock) return;
+  swipedAt = Date.now(); s.row.style.transition = '';
+  const w = s.row.offsetWidth, sw = s.row.parentNode;
+  if (s.x < -w * 0.55) { s.row.style.transform = `translateX(${-w}px)`; swipedAt = 0; sw.querySelector('.swdel').click(); return; }
+  if (s.x < -44) { s.row.style.transform = 'translateX(-88px)'; s.row.classList.add('open'); }
+  else closeSwipe(s.row);
+  sw.classList.remove('full');
+});
 app.addEventListener('touchstart', e => {
   if (animating || sheetEl || $('#al').classList.contains('on') || nav.length < 2) return;
   const t = e.touches[0];
@@ -747,9 +783,9 @@ function tripV(n, idx) {
         <div class="m"><div class="t">找數</div><div class="s">${esc(gName(t, e.paidBy))} 俾咗 ${esc(gName(t, e.to))}</div></div>
         <div class="r pos">${esc(e.currency)} ${fmt(e.amount)}</div></button>`;
       const conv = e.currency !== t.base ? `<small>≈ ${esc(t.base)} ${fmt(e.amount * rateOf(t, e.currency))}</small>` : '';
-      return `<button class="row" data-eid="${esc(e.id)}">${catIcon(e.cat)}
+      return `<div class="sw"><button class="swdel" data-swdel="${esc(e.id)}" tabindex="-1">刪除</button><button class="row" data-eid="${esc(e.id)}">${catIcon(e.cat)}
         <div class="m"><div class="t">${esc(e.desc || e.cat || '消費')}</div><div class="s">${esc(gName(t, e.paidBy))} 俾${e.shares ? '・部分人有份' : ''}</div></div>
-        <div class="r">${esc(e.currency)} ${fmt(e.amount)}${conv}</div></button>`;
+        <div class="r">${esc(e.currency)} ${fmt(e.amount)}${conv}</div></button></div>`;
     }).join('')}</div>`;
   }).join('');
   const line = settleLine(t, r);
@@ -891,7 +927,20 @@ function peopleV(n, idx) {
 }
 
 /* ================= 小工具 ================= */
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1800); }
+function toast(msg, action) {
+  const t = $('#toast');
+  t.textContent = msg; t.classList.toggle('act', !!action);
+  if (action) { const b = document.createElement('button'); b.textContent = action.label; b.onclick = e => { e.stopPropagation(); t.classList.remove('on'); action.run(); }; t.append(b); }
+  t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), action ? 4500 : 1800);
+}
+function removeExpense(t, id) {   // 刪除＋可以復原
+  const i = t.expenses.findIndex(e => e.id === id); if (i < 0) return;
+  const [gone] = t.expenses.splice(i, 1); persist();
+  toast('已刪除', { label: '復原', run: () => {
+    const trip = S.trips[t.id]; if (!trip || trip.expenses.some(e => e.id === gone.id)) return;
+    trip.expenses.splice(Math.min(i, trip.expenses.length), 0, gone); persist(); renderTop(); toast('已復原');
+  } });
+}
 function dialog(msg, { extra = '', ok = '確定', cancel = '取消', danger = false } = {}) {
   return new Promise(res => {
     $('#alMsg').textContent = msg; $('#alExtra').innerHTML = extra;
@@ -998,7 +1047,14 @@ document.addEventListener('keydown', e => {
 document.addEventListener('click', async ev => {
   const el = ev.target.closest('button, [data-a]'); if (!el || el.closest('#al')) return;
   if (animating) return;
+  if (swipedAt && Date.now() - swipedAt < 350) return;
+  const open = document.querySelector('.sw .row.open');
+  if (open && !el.dataset.swdel) { closeSwipe(open); return; }
   const d = el.dataset, t = editT();
+  if (d.swdel) {
+    const sw = el.closest('.sw'); sw.style.height = sw.offsetHeight + 'px'; sw.offsetHeight; sw.classList.add('gone');
+    setTimeout(() => { removeExpense(t, d.swdel); renderTop(); }, 220); return;
+  }
 
   if (d.open) { subscribeTrip(d.open); return push({ s: 'trip', id: d.open }); }
   if (d.eid) { ex = JSON.parse(JSON.stringify(t.expenses.find(e => e.id === d.eid))); return push({ s: 'expense', id: t.id }); }
@@ -1085,9 +1141,7 @@ document.addEventListener('click', async ev => {
       t.lastPaid = ex.paidBy; t.lastCur = ex.currency;
       persist(); document.activeElement?.blur(); back(); toast(wasEdit ? '已更新' : '已加入'); break;
     }
-    case 'delExp':
-      if (!await ask('刪除呢筆消費？')) break;
-      t.expenses = t.expenses.filter(e => e.id !== ex.id); persist(); back(); toast('已刪除'); break;
+    case 'delExp': { const id = ex.id; back(); removeExpense(t, id); break; }
     case 'copySum':
       if (canShare()) { try { await navigator.share({ title: t.name + ' 結算', text: summaryText(t) }); } catch (err) { if (err && err.name !== 'AbortError') copy(summaryText(t), '已複製結算文字'); } }
       else copy(summaryText(t), '已複製結算文字');
