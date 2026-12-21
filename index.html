@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <style>
   :root {
-    --bg:#f4f4f2; --card:#fff; --ink:#111; --ink2:rgba(17,17,17,.55); --ink3:rgba(17,17,17,.26);
+    --bg:#f4f4f2; --card:#fff; --ink:#111; --ink2:rgba(17,17,17,.68); --ink3:rgba(17,17,17,.26);
     --sep:rgba(17,17,17,.1); --fill:rgba(17,17,17,.055); --bar:rgba(244,244,242,.84);
     --accent:#0e6b53; --soft:rgba(14,107,83,.1); --neg:#c0392b; --inv:#111; --oninv:#fff; --on:#fff;
     --ease:cubic-bezier(.2,.9,.25,1);
@@ -175,7 +175,7 @@
 
   /* ---------- 表單元件 ---------- */
   .amtbox { padding:18px 0 8px; text-align:center; }
-  .curp { appearance:none; -webkit-appearance:none; background:var(--fill); border:none; border-radius:14px; padding:6px 14px; font-weight:600; font-size:14px; width:auto; color:var(--ink); }
+  .curp { appearance:none; -webkit-appearance:none; background:var(--fill); border:none; border-radius:14px; padding:6px 14px; font-weight:600; font-size:16px; width:auto; color:var(--ink); }
   .amtbox input { width:100%; border:none; background:none; text-align:center; font-size:52px; font-weight:600; padding:6px 0 2px; letter-spacing:-.03em; font-variant-numeric:tabular-nums; outline:none; caret-color:var(--accent); }
   .amtbox input::placeholder { color:var(--ink3); }
   .amtbox .cv { font-size:13px; color:var(--ink2); min-height:18px; }
@@ -238,7 +238,8 @@
   .sw.on .swdel { visibility:visible; }
   .sw.full .swdel { width:100%; }
   .sw.gone { height:0 !important; opacity:0; }
-  .toast.act { pointer-events:auto; display:flex; align-items:center; gap:14px; padding:8px 8px 8px 18px; }
+  .toast.act.on { pointer-events:auto; }
+  .toast.act { display:flex; align-items:center; gap:14px; padding:8px 8px 8px 18px; }
   .toast button { border:none; background:rgba(127,127,127,.3); color:inherit; font-weight:700; font-size:14px; border-radius:14px; padding:6px 14px; }
   .mark { margin-top:16px; width:100%; height:44px; border:none; border-radius:12px; background:rgba(127,127,127,.22); color:inherit; font-size:15px; font-weight:600; }
   .mark:active { opacity:.6; }
@@ -252,9 +253,9 @@
   @keyframes fadeIn { from { opacity:0; } }
   .alb { width:min(300px, 100%); background:var(--bar); -webkit-backdrop-filter:blur(30px); backdrop-filter:blur(30px); border-radius:16px; text-align:center; overflow:hidden; animation:pop .25s var(--ease); }
   @keyframes pop { from { transform:scale(1.12); opacity:0; } }
-  .alb p { margin:0; padding:20px 16px 16px; font-size:16px; line-height:1.4; font-weight:500; }
+  .alb p { white-space:pre-line; margin:0; padding:20px 16px 16px; font-size:16px; line-height:1.4; font-weight:500; }
   .alb input, .alb textarea { width:calc(100% - 32px); margin:0 16px 16px; border:.5px solid var(--sep); border-radius:9px; padding:9px 10px; background:var(--card); outline:none; }
-  .alb textarea { height:120px; font:12px ui-monospace, monospace; color:var(--ink); }
+  .alb textarea { height:120px; font:16px ui-monospace, monospace; color:var(--ink); }
   .alb .bt { display:flex; border-top:.5px solid var(--sep); }
   .alb .bt button { flex:1; border:none; background:none; color:var(--ink); font-size:17px; height:46px; }
   .alb .bt button + button { border-left:.5px solid var(--sep); font-weight:600; }
@@ -294,6 +295,9 @@
   }
   .sync { font-size:12px; color:var(--ink2); margin:0 0 4px; }
   .sync:empty { display:none; }
+  .warn { display:block; width:100%; margin:14px 0 0; padding:12px 16px; border:none; border-radius:14px; text-align:left; font-size:14px; line-height:1.45; background:var(--card); color:var(--neg); box-shadow:0 0 0 1px var(--neg); }
+  .gf a { color:var(--accent); } .gf.bad { color:var(--neg); }
+  .pcts + .gf { margin:0 16px 14px; } .pcts + .gf:empty { display:none; }
   @media (max-height:500px) {
     .lt { font-size:28px; }
     .pill { min-height:48px; padding:6px 14px; } .plus { width:48px; height:48px; border-radius:16px; } .cta { height:46px; }
@@ -318,9 +322,16 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const fmt = n => (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = n => (Math.round(n * 100) / 100 || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = n => String(Math.round(n * 100) / 100);
 const pct = f => Math.round(f * 1000) / 10;
+// 入數：接受 1,000、0,052、全形數字；唔啱格式就 NaN
+function pnum(v) {
+  let x = String(v ?? '').trim().replace(/[０-９．，]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\s/g, '');
+  if (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(x)) x = x.replace(/,/g, ''); else if (/^\d*,\d*$/.test(x)) x = x.replace(',', '.');
+  return /^(\d+\.?\d*|\.\d+)$/.test(x) ? parseFloat(x) : NaN;
+}
+const CODE = /^[A-Z]{2,5}$/;
 const IN_CLAUDE = !!(window.claude && window.claude.use);
 
 /* ================= 圖示 ================= */
@@ -365,8 +376,51 @@ let nav = [{ s: 'home' }];
 let draft = null;      // 新增行程中
 let ex = null;         // 加／改緊嘅消費
 
+/* 所有外來資料（分享連結、備份、雲端、本機）都要過呢關：格式固定、冇危險內容 */
+const goodId = x => typeof x === 'string' && /^[\w-]{1,64}$/.test(x) && !(x in {});
+const str = (x, n = 200) => typeof x === 'string' ? x.slice(0, n) : typeof x === 'number' ? String(x) : '';
+const nn = x => { x = +x; return Number.isFinite(x) && x > 0 ? Math.min(x, 1e12) : 0; };
+const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const dateOK = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : '';
+const wmap = (o, zero) => { const m = {}; if (isObj(o)) for (const k of Object.keys(o).sort()) if (goodId(k) && (zero || nn(o[k]))) m[k] = nn(o[k]); return m; };
+const uniq = (a, key) => { const seen = new Set(); return a.filter(x => x && !seen.has(x[key]) && seen.add(x[key])); };
+const arr = x => Array.isArray(x) ? x : [];
+function cleanExp(e) {
+  if (!isObj(e) || !goodId(e.id)) return null;
+  const sh = wmap(e.shares), o = { id: e.id };
+  if (e.kind === 'pay') { if (!goodId(e.to)) return null; o.kind = 'pay'; o.to = e.to; }
+  return Object.assign(o, { cat: str(e.cat, 20) || '其他', desc: str(e.desc), amount: nn(e.amount), currency: str(e.currency, 8),
+    paidBy: goodId(e.paidBy) ? e.paidBy : '', date: dateOK(e.date), shares: Object.keys(sh).length ? sh : null, ts: nn(e.ts) });
+}
+function cleanCfg(t) {
+  if (!isObj(t) || !goodId(t.id)) return null;
+  const groups = uniq(arr(t.groups).filter(g => isObj(g) && goodId(g.id)), 'id').map(g => ({ id: g.id, name: str(g.name, 60).trim() || '未命名' }));
+  if (!groups.length) return null;
+  const base = str(t.base, 8).trim() || 'HKD';
+  return { id: t.id, name: str(t.name).trim() || '旅程', created: dateOK(t.created) || today(), base,
+    currencies: uniq(arr(t.currencies).filter(c => isObj(c) && str(c.code, 8).trim() && c.code !== base), 'code').map(c => ({ code: str(c.code, 8), rate: nn(c.rate) })),
+    groups,
+    people: uniq(arr(t.people).filter(p => isObj(p) && goodId(p.id)), 'id').map(p => {
+      const a = wmap(p.alloc, true);
+      return { id: p.id, name: str(p.name, 60).trim() || '未命名', weight: p.weight == null ? 1 : nn(p.weight), alloc: Object.keys(a).length ? a : { [groups[0].id]: 1 } }; }),
+    ts: nn(t.ts) };
+}
+function cleanTrip(t) {
+  const c = cleanCfg(t); if (!c || !Array.isArray(t.expenses)) return null;
+  c.expenses = uniq(t.expenses.map(cleanExp), 'id'); c.expenses.forEach(e => { if (!e.currency) e.currency = c.base; });
+  c.del = wmap(t.del);
+  return c;
+}
+const live = t => (t && S.trips[t.id]) || t;   // 等完對話框之後，同步可能已經換咗 object
+
 function loadLocal() {
-  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.trips) { S = d; return; } } catch {}
+  const raw = (() => { try { return localStorage.getItem(KEY); } catch { return null; } })();
+  if (raw) {
+    let bad = false; const trips = {};
+    try { for (const x of Object.values(JSON.parse(raw).trips)) { const t = cleanTrip(x); if (t) trips[t.id] = t; else bad = true; } } catch { bad = true; }
+    if (bad) { try { localStorage.setItem(KEY + '_backup', raw); } catch {} setTimeout(() => toast('有啲資料讀唔到，已另存一份備份'), 600); }
+    S = { trips }; initStamp(); return;
+  }
   try { // 由舊版（單一行程）搬過嚟
     const o = JSON.parse(localStorage.getItem('trip_share_v1'));
     if (o && o.households && o.people) {
@@ -376,11 +430,26 @@ function loadLocal() {
         people: o.people.map(p => ({ id: p.id, name: p.name, weight: p.weight ?? 1, alloc: p.alloc })),
         expenses: (o.expenses || []).map(e => ({ id: e.id, cat: '其他', desc: e.desc, amount: e.amount, currency: e.currency,
           paidBy: gOf(e.payer), date: e.date, shares: e.shares })) };
+      const c = cleanTrip(S.trips[id]); if (c) S.trips[id] = c; else delete S.trips[id];
+      initStamp();
     }
   } catch {}
 }
-function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
-function persist() { saveLocal(); pushSoon(); }
+function saveLocal() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch { if (!IN_CLAUDE) setTimeout(() => toast('儲存唔到！請即刻匯出備份'), 50); }
+}
+// 設定有改過先更新時間，合併嗰陣用嚟分邊份新
+let stamped = {};
+const cfgKey = t => { const c = cleanCfg(t); if (c) delete c.ts; return JSON.stringify(c); };
+function initStamp() { stamped = {}; for (const id in S.trips) stamped[id] = cfgKey(S.trips[id]); }
+function persist() {
+  for (const id in S.trips) { const k = cfgKey(S.trips[id]); if (stamped[id] !== k) { S.trips[id].ts = Date.now(); stamped[id] = k; } }
+  saveLocal(); pushSoon();
+}
+// 上次邊個俾錢、用咩貨幣：只係呢部機嘅習慣，唔使同步
+let LAST = {}; try { LAST = JSON.parse(localStorage.getItem('trip_share_last')) || {}; } catch {}
+function saveLast(id, v) { LAST[id] = v; try { localStorage.setItem('trip_share_last', JSON.stringify(LAST)); } catch {} }
 
 function newTrip() {
   const a = uid(), b = uid();
@@ -409,16 +478,20 @@ function units(t) {   // 每組佔幾多份
   for (const p of t.people) { const a = allocOf(t, p); for (const g in a) u[g] += (+p.weight || 0) * a[g]; }
   return u;
 }
-function sharesOf(t, e) {
-  if (e.shares) return Object.entries(e.shares).filter(([id, w]) => +w > 0 && t.people.some(p => p.id === id));
-  return t.people.filter(p => +p.weight > 0).map(p => [p.id, +p.weight]);
+function sharesOf(t, e) {   // 一定有人分，總數先唔會無端端少咗
+  const has = id => t.people.some(p => p.id === id);
+  const own = e.shares ? Object.entries(e.shares).filter(([id, w]) => +w > 0 && has(id)) : [];
+  if (own.length) return own;
+  const all = t.people.filter(p => +p.weight > 0).map(p => [p.id, +p.weight]);
+  return all.length ? all : t.people.map(p => [p.id, 1]);
 }
 function compute(t) {
   const gCost = {}, gPaid = {}, pCost = {}, cat = {};
   t.groups.forEach(g => { gCost[g.id] = 0; gPaid[g.id] = 0; });
   t.people.forEach(p => pCost[p.id] = 0);
-  let total = 0;
+  let total = 0; const missing = [];
   for (const e of t.expenses) {
+    if (+e.amount > 0 && !rateOf(t, e.currency) && !missing.includes(e.currency)) missing.push(e.currency);
     const amt = (+e.amount || 0) * rateOf(t, e.currency);
     if (e.kind === 'pay') {   // 找數紀錄：from 俾咗錢 to
       if (e.paidBy in gPaid && e.to in gPaid) { gPaid[e.paidBy] += amt; gPaid[e.to] -= amt; }
@@ -432,7 +505,7 @@ function compute(t) {
   }
   for (const p of t.people) { const a = allocOf(t, p); for (const g in a) gCost[g] += pCost[p.id] * a[g]; }
   const net = {}; for (const g in gCost) net[g] = gPaid[g] - gCost[g];
-  return { gCost, gPaid, pCost, net, total, cat, transfers: settle(net) };
+  return { gCost, gPaid, pCost, net, total, cat, missing, transfers: settle(net) };
 }
 function settle(net) {
   const cr = [], dr = [];
@@ -446,7 +519,7 @@ function settle(net) {
   }
   return out;
 }
-const settleLine = (t, r) => !t.expenses.length ? '未有消費' : !r.transfers.length ? '暫時打和，唔使找數'
+const settleLine = (t, r) => !t.expenses.length ? '未有消費' : !r.transfers.length ? (r.missing.length ? '有外幣未設定匯率' : '暫時打和，唔使找數')
   : r.transfers.map(x => `${gName(t, x.from)} 要俾 ${gName(t, x.to)} ${t.base} ${fmt(x.amt)}`).join('\n');
 function fmtDay(s) {
   if (!s) return '未有日期';
@@ -503,6 +576,7 @@ function refreshScreen(el, n, idx) {
 }
 function renderTop() {   // 原地更新最頂一版
   const n = top(), i = nav.length - 1;
+  if (n.s === 'expense' && !ex) return;
   if (MODAL[n.s] && sheetEl) {
     const c = sheetEl.querySelector('.content'), st = c ? c.scrollTop : 0;
     sheetEl.querySelector('.shc').innerHTML = htmlFor(n, i);
@@ -545,13 +619,22 @@ function push(n) {
   if (old) { old.classList.add('under'); old.style.transform = 'translateX(-30%)'; old.classList.add('leaving'); setTimeout(() => old.remove(), 420); }
   setTimeout(() => el.classList.remove('lift'), 420);
 }
-function back() {
+let okPop = false, ex0 = '';
+const exKey = () => JSON.stringify([ex.cat, (ex.desc || '').trim(), +ex.amount || 0, ex.currency, ex.paidBy, ex.date, ex.shares && Object.entries(ex.shares).sort()]);
+function dirty() {   // 彈出版面有未儲存嘅嘢？
+  const s = top().s;
+  if (s === 'expense' && ex) { readExpense(); return ex.id ? exKey() !== ex0 : !!(ex.amount || ex.desc); }
+  return s === 'setup' && !!draft && !!(draft.name.trim() || draft.people.some(p => p.name) || draft.groups.some(g => g.name));
+}
+async function confirmDiscard() { if (await ask(isSetup() ? '放棄呢個新行程？' : '放棄未儲存嘅改動？', true, '放棄')) back(true); }
+function back(force) {
   if (animating || nav.length < 2) return;
-  if (histOK) history.back(); else popTo(nav.length - 1);
+  if (force !== true && dirty()) return confirmDiscard();
+  if (histOK) { okPop = true; history.back(); } else popTo(nav.length - 1);
 }
 function goDepth(d) {
   if (animating || d >= nav.length) return;
-  if (histOK) history.go(d - nav.length); else popTo(d);
+  if (histOK) { okPop = true; history.go(d - nav.length); } else popTo(d);
 }
 function popTo(d) {
   if (d >= nav.length || d < 1) return;
@@ -572,9 +655,14 @@ function popTo(d) {
 }
 window.addEventListener('popstate', e => {
   if (ignorePop) { ignorePop--; return; }
-  const d = (e.state && e.state.n) || 1;
-  if (d < nav.length) popTo(d);
-  else if (d > nav.length) try { history.replaceState({ n: nav.length }, ''); } catch {}
+  if (/^#[dz]=/.test(location.hash)) return;   // 開緊分享連結，交俾 checkHash
+  const d = (e.state && e.state.n) || 1, sure = okPop; okPop = false;
+  const stay = () => { try { history.pushState({ n: nav.length }, ''); } catch {} };
+  if (d < nav.length) {
+    if (dlgCancel) { stay(); dlgCancel(); return; }       // 有對話框：返回＝取消
+    if (!sure && dirty()) { stay(); confirmDiscard(); return; }
+    popTo(d);
+  } else if (d > nav.length) { ignorePop++; history.go(nav.length - d); }   // 撳「前進」：企返原位
 });
 
 /* 左邊邊位撥返上一版（好似 iPhone） */
@@ -607,6 +695,7 @@ app.addEventListener('touchend', () => {
   else closeSwipe(s.row);
   sw.classList.remove('full');
 });
+app.addEventListener('touchcancel', () => { if (!SW) return; const s = SW; SW = null; s.row.parentNode.classList.remove('full'); closeSwipe(s.row); });
 app.addEventListener('touchstart', e => {
   if (animating || sheetEl || $('#al').classList.contains('on') || nav.length < 2) return;
   const t = e.touches[0];
@@ -669,7 +758,7 @@ function bindSheetDrag(l) {
   const end = () => {
     if (!D) return; const d = D; D = null; if (!d.on) return;
     sh.style.transition = '';
-    if (d.dy > 120 || d.dy / Math.max(1, Date.now() - d.t0) > 0.6) back(); else sh.style.transform = '';
+    if (d.dy > 120 || d.dy / Math.max(1, Date.now() - d.t0) > 0.6) { if (dirty()) sh.style.transform = ''; back(); } else sh.style.transform = '';
   };
   sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
 }
@@ -687,7 +776,9 @@ function restoreNav() {
     }
   } catch {}
   try {
-    history.replaceState({ n: 1 }, ''); histOK = true;
+    histOK = true;
+    if (history.state && history.state.n === nav.length) return;   // 重新載入：歷史仲喺度
+    history.replaceState({ n: 1 }, '');
     for (let i = 2; i <= nav.length; i++) history.pushState({ n: i }, '');
   } catch { histOK = false; }
 }
@@ -699,7 +790,7 @@ function homeV(n, idx) {
   const trips = Object.values(S.trips).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
   const cards = trips.map(t => {
     const r = compute(t), col = T_COLORS[hash(t.id) % T_COLORS.length], x = r.transfers[0];
-    const status = !t.expenses.length ? '<span>未有消費</span>' : !x ? '<span>打和，唔使找數</span>'
+    const status = IN_CLAUDE && db && !expReady[t.id] ? '<span>載入中…</span>' : !t.expenses.length ? '<span>未有消費</span>' : !x ? `<span>${r.missing.length ? '有外幣未設定匯率' : '打和，唔使找數'}</span>`
       : `<span>${esc(gName(t, x.from))} 俾 ${esc(gName(t, x.to))}　<b>${esc(t.base)} ${fmt(x.amt)}</b>${r.transfers.length > 1 ? `　+${r.transfers.length - 1}` : ''}</span>`;
     return `<button class="wc" data-open="${esc(t.id)}" style="--tc:${col}">
       <div class="hd"><div class="n">${esc(t.name)}</div><div class="cnt">${t.expenses.filter(e => !isPay(e)).length} 筆</div></div>
@@ -719,6 +810,9 @@ function homeV(n, idx) {
         <div><i>2</i><span>記消費<small>機票、酒店、食飯，邊個俾都得，外幣都得</small></span></div>
         <div><i>3</i><span>結算<small>即時計出邊個要俾返幾多錢俾邊個</small></span></div>
       </div></div>`}
+    ${loading ? '' : `<div class="gh">已經有人開咗行程？</div>
+    <div class="list"><button class="row" data-a="paste"><div class="m t">貼上分享連結或者備份文字</div>${CHEV_R}</button>
+      <button class="row" data-a="pickFile"><div class="m t">由備份檔匯入</div>${CHEV_R}</button></div>`}
   </div></div>
   <div class="dock"><div class="dk"><button class="cta" data-a="new">${PLUS}新增行程</button></div></div>`;
 }
@@ -742,13 +836,13 @@ function setupV(n, idx) {
 }
 
 function peopleEditor(t) {
-  return `<p class="gf" style="margin:0 4px 14px">每一組係一個夾數單位（例如一家人），最後組同組之間找數。細路可以填 0.5 份。</p>
+  return `<p class="gf" style="margin:0 4px 14px">每一組係一個夾數單位（例如一家人），最後組同組之間找數。細路可以填 0.5 份。${isSetup() ? '' : '改份數、加人或者刪人，會連以前「全部人」分嘅消費一齊重計。'}</p>
   ${t.groups.map((g, gi) => `<div class="gcard">
     <div class="gh2">${av(g.name || String(gi + 1), gColor(t, g.id))}
       <input data-gn="${esc(g.id)}" value="${esc(g.name)}" placeholder="第 ${gi + 1} 組名（例：我、家姐一家）" aria-label="組名" autocomplete="off">
       ${t.groups.length > 1 ? `<button class="xb" data-delg="${esc(g.id)}" aria-label="刪除呢組">${MINUS}</button>` : ''}</div>
     ${members(t, g).map(p => `<div class="mr"><input class="nm" data-pn="${esc(p.id)}" value="${esc(p.name)}" placeholder="組員名" aria-label="組員名" autocomplete="off">
-      <input class="wt" type="number" inputmode="decimal" step="0.5" min="0" data-pw="${esc(p.id)}" value="${p.weight}" aria-label="${esc(p.name)} 份數"><span class="u">份</span>
+      <input class="wt" type="number" inputmode="decimal" step="0.5" min="0" data-pw="${esc(p.id)}" value="${esc(p.weight)}" aria-label="${esc(p.name)} 份數"><span class="u">份</span>
       <button class="xb" data-delp="${esc(p.id)}" aria-label="刪除組員">${MINUS}</button></div>`).join('')}
     <button class="add" data-addm="${esc(g.id)}">＋ 加組員</button></div>`).join('')}
   <div class="list"><button class="add" style="border:none" data-a="addG">＋ 加一組</button></div>
@@ -757,15 +851,19 @@ function peopleEditor(t) {
   ${t.groups.length < 2 ? '<p class="gf">要有兩組或以上先可以共同分擔。</p>' : `
   ${sharedPeople(t).map(p => `<div class="gcard">
     <div class="mr"><input class="nm" data-pn="${esc(p.id)}" value="${esc(p.name)}" placeholder="名（例：媽媽）" aria-label="名" autocomplete="off">
-      <input class="wt" type="number" inputmode="decimal" step="0.5" min="0" data-pw="${esc(p.id)}" value="${p.weight}" aria-label="份數"><span class="u">份</span>
+      <input class="wt" type="number" inputmode="decimal" step="0.5" min="0" data-pw="${esc(p.id)}" value="${esc(p.weight)}" aria-label="份數"><span class="u">份</span>
       <button class="xb" data-delp="${esc(p.id)}" aria-label="刪除">${MINUS}</button></div>
     <div class="pcts">${t.groups.map(g => `<span><i data-gl="${esc(g.id)}" style="font-style:normal">${esc(g.name || '?')}</i><input type="number" inputmode="decimal" min="0" max="100" step="1"
-      data-al="${esc(p.id)}" data-g="${esc(g.id)}" value="${pct(+(p.alloc?.[g.id]) || 0)}" aria-label="${esc(g.name)} 負責 %">%</span>`).join('')}</div>
+      data-al="${esc(p.id)}" data-g="${esc(g.id)}" value="${pct(+(p.alloc?.[g.id]) || 0)}" aria-label="${esc(g.name)} 負責 %">%</span>`).join('')}</div><p class="gf bad" data-sum="${esc(p.id)}">${esc(sumNote(t, p))}</p>
   </div>`).join('')}
   <div class="list"><button class="add" style="border:none" data-a="addShared">＋ 加共同分擔嘅人</button></div>`}
 
   <div class="gh">結果：每組佔幾多份</div>
   <div class="units" id="units">${unitsHTML(t)}</div>`;
+}
+function sumNote(t, p) {
+  const s = t.groups.reduce((x, g) => x + (+(p.alloc?.[g.id]) || 0), 0);
+  return Math.abs(s - 1) < 0.006 ? '' : `加埋係 ${pct(s)}%，唔係 100%，會按比例計。`;
 }
 function unitsHTML(t) {
   const u = units(t);
@@ -778,11 +876,11 @@ function tripV(n, idx) {
   const days = []; for (const e of list) { const last = days[days.length - 1]; if (last && last.d === (e.date || '')) last.e.push(e); else days.push({ d: e.date || '', e: [e] }); }
   const rows = days.map(day => {
     const tot = day.e.filter(e => !isPay(e)).reduce((s, e) => s + baseAmt(t, e), 0);
-    return `<div class="dh"><span>${esc(fmtDay(day.d))}</span><span>${esc(t.base)} ${fmt(tot)}</span></div><div class="list" style="--inset:62px">${day.e.map(e => {
-      if (isPay(e)) return `<button class="row" data-payid="${esc(e.id)}">${PAY_ICON}
+    return `<div class="dh"><span>${esc(fmtDay(day.d))}</span><span>${day.e.every(isPay) ? '' : `${esc(t.base)} ${fmt(tot)}`}</span></div><div class="list" style="--inset:62px">${day.e.map(e => {
+      if (isPay(e)) return `<div class="sw"><button class="swdel" data-swdel="${esc(e.id)}" tabindex="-1">刪除</button><button class="row" data-payid="${esc(e.id)}">${PAY_ICON}
         <div class="m"><div class="t">找數</div><div class="s">${esc(gName(t, e.paidBy))} 俾咗 ${esc(gName(t, e.to))}</div></div>
-        <div class="r pos">${esc(e.currency)} ${fmt(e.amount)}</div></button>`;
-      const conv = e.currency !== t.base ? `<small>≈ ${esc(t.base)} ${fmt(e.amount * rateOf(t, e.currency))}</small>` : '';
+        <div class="r pos">${esc(e.currency)} ${fmt(e.amount)}</div></button></div>`;
+      const conv = e.currency === t.base ? '' : rateOf(t, e.currency) ? `<small>≈ ${esc(t.base)} ${fmt(baseAmt(t, e))}</small>` : '<small class="neg">未有匯率</small>';
       return `<div class="sw"><button class="swdel" data-swdel="${esc(e.id)}" tabindex="-1">刪除</button><button class="row" data-eid="${esc(e.id)}">${catIcon(e.cat)}
         <div class="m"><div class="t">${esc(e.desc || e.cat || '消費')}</div><div class="s">${esc(gName(t, e.paidBy))} 俾${e.shares ? '・部分人有份' : ''}</div></div>
         <div class="r">${esc(e.currency)} ${fmt(e.amount)}${conv}</div></button></div>`;
@@ -795,6 +893,7 @@ function tripV(n, idx) {
     <div class="bal"><div class="k">總消費</div><div class="v"><small>${esc(t.base)}</small>${fmt(r.total)}</div></div>
     <div class="split">${t.groups.map(g => `<i style="flex:${u[g.id] || 0.0001};background:${gColor(t, g.id)}"></i>`).join('')}</div>
     <div class="legend">${t.groups.map(g => `<span><i style="background:${gColor(t, g.id)}"></i>${esc(g.name)} <b>${num(u[g.id])} 份</b></span>`).join('')}</div>
+    ${warnHTML(r)}
     ${rows || `<div class="empty" style="margin-top:20px"><b>未有消費</b>出發前已經買咗嘅機票、酒店都可以先記低</div>`}
   </div>
   <aside class="tp" aria-label="即時結算"><div class="gh">即時結算</div>${heroesHTML(t, r)}${groupsHTML(t, r)}
@@ -816,15 +915,15 @@ function expenseV(n, idx) {
   <div class="content"><div class="in">
     <div class="amtbox">
       <select class="curp" id="eCur" aria-label="貨幣">${curs.map(c => `<option ${c === e.currency ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__add">＋ 加外幣…</option></select>
-      <input id="eAmt" type="text" inputmode="decimal" placeholder="0" value="${e.amount === '' || e.amount == null ? '' : e.amount}" aria-label="金額" autocomplete="off">
+      <input id="eAmt" type="text" inputmode="decimal" placeholder="0" value="${e.amount === '' || e.amount == null ? '' : esc(e.amount)}" aria-label="金額" autocomplete="off">
       <div class="cv" id="eConv">${conv}</div>
     </div>
 
     <div class="gh">邊個俾咗錢</div>
-    <div class="tiles">${t.groups.map(g => `<button class="tile ${e.paidBy === g.id ? 'on' : ''}" data-paid="${esc(g.id)}">${gAv(t, g.id)}${esc(g.name)}</button>`).join('')}</div>
+    <div class="tiles">${t.groups.map(g => `<button class="tile ${e.paidBy === g.id ? 'on' : ''}" data-paid="${esc(g.id)}" aria-pressed="${e.paidBy === g.id}">${gAv(t, g.id)}${esc(g.name)}</button>`).join('')}</div>
 
     <div class="gh">類別</div>
-    <div class="cats">${CAT_NAMES.map(c => `<button class="tile ${e.cat === c ? 'on' : ''}" data-cat="${c}">${catIcon(c)}${c}</button>`).join('')}</div>
+    <div class="cats">${CAT_NAMES.map(c => `<button class="tile ${e.cat === c ? 'on' : ''}" data-cat="${c}" aria-pressed="${e.cat === c}">${catIcon(c)}${c}</button>`).join('')}</div>
 
     <div class="gh">詳情</div>
     <div class="list">
@@ -838,19 +937,20 @@ function expenseV(n, idx) {
     <div class="list" style="margin-top:10px;--inset:52px">${t.people.map(p => { const w = +(e.shares[p.id]) || 0; return `
       <div class="row"><button class="ck ${w > 0 ? 'on' : ''}" data-sp="${esc(p.id)}" aria-label="${esc(p.name)} 有份" aria-pressed="${w > 0}" style="border-style:solid">${w > 0 ? TICK : ''}</button>
         <div class="m t">${esc(p.name)}</div>
-        <input class="wt" type="number" inputmode="decimal" step="0.5" min="0" data-sw="${esc(p.id)}" value="${w > 0 ? w : p.weight}" aria-label="${esc(p.name)} 份數"><span class="hint" style="font-size:13px;color:var(--ink2)">份</span></div>`; }).join('')}</div>`
+        <input class="wt" type="number" inputmode="decimal" step="0.5" min="0" data-sw="${esc(p.id)}" value="${esc(w > 0 ? w : p.weight)}" aria-label="${esc(p.name)} 份數"><span class="hint" style="font-size:13px;color:var(--ink2)">份</span></div>`; }).join('')}</div>`
       : `<p class="gf">${esc(t.groups.map(g => `${g.name} ${num(u[g.id])} 份`).join('・'))}</p>`}
     ${e.id ? `<div class="list" style="margin-top:28px"><button class="row danger" data-a="delExp" style="justify-content:center">刪除呢筆消費</button></div>` : ''}
   </div></div>
   <div class="dock"><div class="dk"><button class="cta" data-a="saveExp">${e.id ? '儲存' : '加入'}</button></div></div>`;
 }
 
+const warnHTML = r => r.missing.length ? `<button class="warn" data-a="settings">${esc(r.missing.join('、'))} 未設定匯率，相關消費未計入結算。撳呢度去設定。</button>` : '';
 function heroesHTML(t, r) {
   const B = esc(t.base);
   return r.transfers.length ? r.transfers.map(x => `<div class="hero"><div class="pair"><b>${esc(gName(t, x.from))}</b><span>要俾</span><b>${esc(gName(t, x.to))}</b></div>
       <div class="v"><small>${B}</small>${fmt(x.amt)}</div>
       <button class="mark" data-markpay="${esc(x.from)}|${esc(x.to)}|${x.amt}">記錄已找數</button></div>`).join('')
-    : `<div class="hero"><div class="k">結果</div><div class="v" style="font-size:28px">${t.expenses.length ? '打和，唔使找數' : '未有消費'}</div></div>`;
+    : `<div class="hero"><div class="k">結果</div><div class="v" style="font-size:28px">${!t.expenses.length ? '未有消費' : r.missing.length ? '未計得晒' : '打和，唔使找數'}</div></div>`;
 }
 function groupsHTML(t, r) {
   const u = units(t);
@@ -866,15 +966,16 @@ function settleV(n, idx) {
   return `${navbar(n, idx)}
   <div class="content" style="padding-bottom:calc(40px + var(--sb))"><div class="in">
     <h1 class="lt">結算</h1>
+    ${warnHTML(r)}
     ${heroesHTML(t, r)}
 
     <div class="gh">每組</div>
     ${groupsHTML(t, r)}
     <p class="gf">正數＝俾多咗，要收返錢；負數＝要俾錢。${t.expenses.some(isPay) ? '已計埋下面嘅找數紀錄。' : ''}</p>
 
-    ${t.expenses.some(isPay) ? `<div class="gh">找數紀錄</div><div class="list" style="--inset:68px">${t.expenses.filter(isPay).map(e => `<button class="row" data-payid="${esc(e.id)}">${PAY_ICON}
+    ${t.expenses.some(isPay) ? `<div class="gh">找數紀錄</div><div class="list" style="--inset:68px">${t.expenses.filter(isPay).map(e => `<div class="sw"><button class="swdel" data-swdel="${esc(e.id)}" tabindex="-1">刪除</button><button class="row" data-payid="${esc(e.id)}">${PAY_ICON}
       <div class="m"><div class="t">${esc(gName(t, e.paidBy))} 俾咗 ${esc(gName(t, e.to))}</div><div class="s">${esc(fmtDay(e.date))}</div></div>
-      <div class="r pos">${B} ${fmt(baseAmt(t, e))}</div></button>`).join('')}</div>` : ''}
+      <div class="r pos">${B} ${fmt(baseAmt(t, e))}</div></button></div>`).join('')}</div>` : ''}
 
     <div class="gh">每類消費</div>
     <div class="list" style="--inset:62px">${cats.length ? cats.map(([c, v]) => `<div class="row">${catIcon(c)}<div class="m"><div class="t">${esc(c)}</div>
@@ -891,7 +992,7 @@ function settleV(n, idx) {
 }
 
 function settingsV(n, idx) {
-  const t = tripOf(), u = units(t);
+  const t = tripOf(), u = units(t); if (!IN_CLAUDE) prepLink(t);
   return `${navbar(n, idx)}
   <div class="content" style="padding-bottom:calc(40px + var(--sb))"><div class="in">
     <h1 class="lt">設定</h1>
@@ -907,17 +1008,19 @@ function settingsV(n, idx) {
     <div class="gh">外幣匯率（1 單位外幣 = 幾多 ${esc(t.base)}）</div>
     <div class="list">${t.currencies.map((c, i) => `<div class="row">
       <input data-cc="${i}" value="${esc(c.code)}" style="flex:0 0 70px;text-align:left;font-weight:600" maxlength="5" autocapitalize="characters" aria-label="貨幣">
-      <input type="text" inputmode="decimal" data-cr="${i}" value="${c.rate}" aria-label="匯率"><span style="color:var(--ink2)">${esc(t.base)}</span>
+      <input type="text" inputmode="decimal" data-cr="${i}" value="${esc(c.rate)}" aria-label="匯率"><span style="color:var(--ink2)">${esc(t.base)}</span>
       <button class="xb" data-delc="${i}" aria-label="刪除">${MINUS}</button></div>`).join('')}
-      <button class="add" ${t.currencies.length ? '' : 'style="border:none"'} data-a="addCur">＋ 加外幣</button></div>
+      <button class="add" ${t.currencies.length ? '' : 'style="border:none"'} data-a="addCur">＋ 加外幣</button>
+      ${!IN_CLAUDE && t.currencies.length ? '<button class="add" data-a="liveRates">更新做最新匯率</button>' : ''}</div>
+    <p class="gf">改匯率會連以前嘅消費一齊重計。${IN_CLAUDE ? '' : '參考匯率由 <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Exchange Rate API</a> 提供。'}</p>
 
     <div class="gh">分享 / 備份</div>
     <div class="list">
-      ${IN_CLAUDE ? '' : `<button class="row" data-a="share"><div class="m t">複製分享連結</div>${CHEV_R}</button>`}
+      ${IN_CLAUDE ? '' : `<button class="row" data-a="share"><div class="m t">${canShare() ? '分享行程連結' : '複製分享連結'}</div>${CHEV_R}</button>`}
       <button class="row" data-a="export"><div class="m t">${IN_CLAUDE ? '複製 JSON 備份' : '匯出 JSON 備份'}</div>${CHEV_R}</button>
     </div>
     <p class="gf">${IN_CLAUDE ? '擁有人喺 claude.ai 頁面撳 Share 俾同行嘅人編輯權限，大家就會即時同步同一份數。'
-      : '資料存喺呢部手機。「分享連結」可以傳俾同行嘅人，佢打開就有同一份數（係快照，唔會自動同步）。'}</p>
+      : '資料存喺呢部手機。「分享連結」可以傳俾同行嘅人，佢打開就有同一份數。之後唔會自動同步，但再傳連結俾對方打開，兩邊嘅消費會合併。已經加咗落主畫面嘅，請複製連結，再喺 app 首頁撳「貼上分享連結」。'}</p>
 
     <div class="list" style="margin-top:28px"><button class="row danger" data-a="delTrip" style="justify-content:center">刪除呢個行程</button></div>
   </div></div>`;
@@ -935,25 +1038,72 @@ function toast(msg, action) {
 }
 function removeExpense(t, id) {   // 刪除＋可以復原
   const i = t.expenses.findIndex(e => e.id === id); if (i < 0) return;
-  const [gone] = t.expenses.splice(i, 1); persist();
+  const [gone] = t.expenses.splice(i, 1); (t.del = t.del || {})[id] = Date.now(); persist();
   toast('已刪除', { label: '復原', run: () => {
     const trip = S.trips[t.id]; if (!trip || trip.expenses.some(e => e.id === gone.id)) return;
-    trip.expenses.splice(Math.min(i, trip.expenses.length), 0, gone); persist(); renderTop(); toast('已復原');
+    trip.expenses.splice(Math.min(i, trip.expenses.length), 0, { ...gone, ts: Date.now() }); if (trip.del) delete trip.del[gone.id]; persist(); refreshView(); toast('已復原');
   } });
 }
-function dialog(msg, { extra = '', ok = '確定', cancel = '取消', danger = false } = {}) {
+const refreshView = () => MODAL[top().s] ? remoteRefresh() : renderTop();
+let dlgCancel = null;
+function dialog(msg, { open = null, extra = '', ok = '確定', cancel = '取消', danger = false } = {}) {
+  if (dlgCancel) dlgCancel();
   return new Promise(res => {
+    const was = document.activeElement;
     $('#alMsg').textContent = msg; $('#alExtra').innerHTML = extra;
     $('#alYes').textContent = ok; $('#alYes').classList.toggle('danger', danger);
     $('#alNo').style.display = cancel ? '' : 'none'; $('#alNo').textContent = cancel || '';
     $('#al').classList.add('on');
     const f = $('#alExtra input, #alExtra textarea'); if (f) setTimeout(() => { f.focus(); f.select && f.select(); }, 60);
-    const done = v => { const val = f ? f.value : null; $('#al').classList.remove('on'); $('#alYes').onclick = $('#alNo').onclick = null; res(v ? (f ? val : true) : (f ? null : false)); };
+    const done = v => { const val = f ? f.value : null; $('#al').classList.remove('on'); $('#alYes').onclick = $('#alNo').onclick = $('#al').onkeydown = null; dlgCancel = null; if (was && was.isConnected && was.matches('button')) was.focus({ preventScroll: true }); res(v ? (f ? val : true) : (f ? null : false)); };
+    dlgCancel = () => done(false);
+    $('#al').onkeydown = e => { if (e.key === 'Escape') done(false); else if (e.key === 'Enter' && e.target.matches('input') && !e.isComposing) { e.preventDefault(); done(true); } };
+    if (open) open(f); if (!f) $('#alYes').focus({ preventScroll: true });
     $('#alYes').onclick = () => done(true); $('#alNo').onclick = () => done(false);
   });
 }
 const ask = (msg, danger = true, ok = '刪除') => dialog(msg, { ok, danger });
 const askInput = (msg, ph) => dialog(msg, { extra: `<input placeholder="${esc(ph)}" autocomplete="off">` });
+/* 匯率：有網就先填參考價，照樣可以自己改 */
+const rateCache = {};
+async function liveRate(code, base) {
+  if (IN_CLAUDE || !CODE.test(code)) return 0;
+  try {
+    if (!rateCache[code]) { const c = new AbortController(); setTimeout(() => c.abort(), 6000);
+      const j = await (await fetch('https://open.er-api.com/v6/latest/' + code, { signal: c.signal })).json(); if (j.result !== 'success') return 0; rateCache[code] = j.rates; }
+    return +nn(rateCache[code][base]).toPrecision(5) || 0;
+  } catch { return 0; }
+}
+async function askRate(code, base) {   // 0 = 取消
+  for (;;) {
+    const v = await dialog(`1 ${code} = 幾多 ${base}？`, { extra: '<input inputmode="decimal" placeholder="例：0.052" autocomplete="off">',
+      open: f => liveRate(code, base).then(r => { if (r && f.isConnected && !f.value) { f.value = r; f.select(); $('#alMsg').textContent = `1 ${code} = 幾多 ${base}？（已填今日參考價）`; } }) });
+    if (v === null) return 0;
+    const r = pnum(v); if (r > 0) return r;
+    toast('請輸入匯率');
+  }
+}
+async function askCurrency(t) {   // 加外幣；回傳代號或者 ''
+  const code = (await askInput('外幣代號（例如 JPY、TWD、USD）', 'JPY') || '').trim().toUpperCase();
+  if (!code) return '';
+  if (!CODE.test(code)) { toast('貨幣代號要係英文字母，例如 JPY'); return ''; }
+  if (code === t.base || rateOf(live(t), code)) return code;
+  const rate = await askRate(code, t.base); if (!rate) return '';
+  setRate(live(t), code, rate); return code;
+}
+function setRate(t, code, rate) { const c = t.currencies.find(c => c.code === code); if (c) c.rate = rate; else t.currencies.push({ code, rate }); persist(); }
+async function changeBase(t, nw) {   // 換結算貨幣：真係換算，唔係淨係改名
+  const old = t.base;
+  if (!CODE.test(nw)) { toast('貨幣代號要係英文字母，例如 HKD'); return; }
+  if (nw === old) return;
+  if (t.expenses.length || t.currencies.length) {
+    const known = rateOf(t, nw), r = known ? 1 / known : await askRate(old, nw);
+    if (!r) return; t = live(t);
+    t.currencies = t.currencies.filter(c => c.code !== nw).map(c => ({ code: c.code, rate: +(c.rate * r).toPrecision(8) }));
+    if (t.expenses.some(e => e.currency === old)) t.currencies.push({ code: old, rate: +r.toPrecision(8) });
+  }
+  t.base = nw; persist(); toast(`已改用 ${nw} 結算`);
+}
 async function copy(text, msg) {
   try { await navigator.clipboard.writeText(text); toast(msg); }
   catch { dialog('請手動複製以下內容：', { extra: `<textarea readonly>${esc(text)}</textarea>`, cancel: '' }); }
@@ -979,22 +1129,26 @@ function summaryText(t) {
 /* ================= 事件 ================= */
 document.addEventListener('input', ev => {
   const el = ev.target, d = el.dataset, t = editT(); if (!t) return;
-  if (d.tf) { t[d.tf] = d.tf === 'base' ? el.value.trim().toUpperCase() : el.value; saveIfReal(); }
+  const blank = !isSetup() && !el.value.trim();   // 已建立嘅行程唔准清空名
+  if (d.tf === 'base') return;
+  if ((d.tf || d.gn || d.pn) && blank) return;
+  if (d.tf) { t[d.tf] = el.value; saveIfReal(); }
   else if (d.gn) { const g = t.groups.find(g => g.id === d.gn); g.name = el.value.trim(); saveIfReal(); refreshUnits();
     $$(`i[data-gl="${d.gn}"]`).forEach(i => i.textContent = g.name || '?'); }
   else if (d.pn) { t.people.find(p => p.id === d.pn).name = el.value.trim(); saveIfReal(); }
-  else if (d.pw) { t.people.find(p => p.id === d.pw).weight = Math.max(0, parseFloat(el.value) || 0); saveIfReal(); refreshUnits(); }
+  else if (d.pw) { t.people.find(p => p.id === d.pw).weight = nn(el.value); saveIfReal(); refreshUnits(); }
   else if (d.al) {
     const p = t.people.find(p => p.id === d.al);
     p.alloc = { ...p.alloc, [d.g]: Math.min(100, Math.max(0, parseFloat(el.value) || 0)) / 100 };
     if (t.groups.length === 2) { const o = t.groups.find(g => g.id !== d.g); p.alloc[o.id] = Math.max(0, 1 - p.alloc[d.g]);
       const oi = document.querySelector(`[data-al="${d.al}"][data-g="${o.id}"]`); if (oi) oi.value = pct(p.alloc[o.id]); }
     if (!Object.values(p.alloc).some(v => v > 0)) p.alloc[d.g] = 0.0001;
+    const sn = document.querySelector(`[data-sum="${d.al}"]`); if (sn) sn.textContent = sumNote(t, p);
     saveIfReal(); refreshUnits();
   }
-  else if (d.cr !== undefined) { t.currencies[d.cr].rate = parseFloat(el.value) || 0; persist(); }
+  else if (d.cr !== undefined) { const v = pnum(el.value); if (v > 0) { t.currencies[d.cr].rate = v; persist(); } }
   else if (el.id === 'eAmt' && ex) {
-    ex.amount = parseFloat(el.value.replace(/,/g, '')) || '';
+    ex.amount = pnum(el.value) || '';
     const c = $('#eConv'); if (c && ex.currency !== t.base) c.textContent = `1 ${ex.currency} = ${rateOf(t, ex.currency)} ${t.base}${+ex.amount ? `　≈ ${t.base} ${fmt(ex.amount * rateOf(t, ex.currency))}` : ''}`;
   }
 });
@@ -1002,33 +1156,35 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', async ev => {
   const el = ev.target, d = el.dataset, t = editT(); if (!t) return;
   if (d.tf === 'base') {
-    const old = t.base, nw = el.value.trim().toUpperCase() || 'HKD';
-    t.expenses.forEach(e => { if (e.currency === old) e.currency = nw; }); t.base = nw; saveIfReal();
+    const nw = el.value.trim().toUpperCase();
+    if (isSetup()) { if (CODE.test(nw)) t.base = nw; else toast('貨幣代號要係英文字母，例如 HKD'); el.value = t.base; }
+    else { el.blur(); await changeBase(t, nw); renderTop(); }
+    return;
   }
+  if (!isSetup()) {   // 清空咗就還原
+    if (d.tf === 'name') el.value = t.name;
+    if (d.gn) el.value = gName(t, d.gn);
+    if (d.pn) el.value = t.people.find(p => p.id === d.pn)?.name || '';
+  }
+  if (d.pw) el.value = t.people.find(p => p.id === d.pw)?.weight ?? 1;
+  if (d.cr !== undefined) { if (!(pnum(el.value) > 0)) toast('匯率要大過 0'); el.value = t.currencies[d.cr].rate; }
   if (d.cc !== undefined) {
-    const c = t.currencies[d.cc], old = c.code; c.code = el.value.trim().toUpperCase();
-    t.expenses.forEach(e => { if (e.currency === old) e.currency = c.code; }); persist(); renderTop();
+    const c = t.currencies[d.cc], old = c.code, nw = el.value.trim().toUpperCase();
+    if (nw === old) { el.value = old; return; }
+    if (!CODE.test(nw) || nw === t.base || t.currencies.some(x => x.code === nw)) { toast('貨幣代號唔啱或者重複'); el.value = old; return; }
+    c.code = nw; el.value = nw; t.expenses.forEach(e => { if (e.currency === old) { e.currency = nw; e.ts = Date.now(); } }); persist();
   }
   if (el.id === 'eCur') {
     readExpense();
-    if (el.value === '__add') {
-      const code = (await askInput('外幣代號（例如 JPY、TWD、USD）', 'JPY') || '').trim().toUpperCase();
-      if (code && code !== t.base) {
-        if (!t.currencies.some(c => c.code === code)) {
-          const r = parseFloat(await askInput(`1 ${code} = 幾多 ${t.base}？`, '例：0.052'));
-          t.currencies.push({ code, rate: r > 0 ? r : 0 }); persist();
-        }
-        ex.currency = code;
-      }
-    } else ex.currency = el.value;
+    if (el.value === '__add') { const code = await askCurrency(t); if (!ex) return; if (code) ex.currency = code; }
+    else ex.currency = el.value;
     renderTop();
   }
-  if (el.id === 'fileIn') importFile(el);
 });
 
 function readExpense() {
   if (!ex || !$('#eAmt')) return;
-  ex.amount = parseFloat($('#eAmt').value.replace(/,/g, '')) || '';
+  ex.amount = pnum($('#eAmt').value) || '';
   ex.desc = $('#eDesc').value.trim();
   ex.date = $('#eDate').value;
   if (ex.shares) {
@@ -1039,25 +1195,26 @@ function readExpense() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !dlgCancel && MODAL[top().s]) return back();
   if (e.key !== 'Enter' || !e.target.matches('input')) return;
   if (top().s === 'expense') { e.preventDefault(); e.target.blur(); }
   if (top().s === 'setup' && e.target.id === 'tName') { e.preventDefault(); $('#tBase')?.focus(); }
 });
 
 document.addEventListener('click', async ev => {
-  const el = ev.target.closest('button, [data-a]'); if (!el || el.closest('#al')) return;
+  const el = ev.target.closest('button, [data-a]'); if (!el || el.closest('#al') || dlgCancel) return;
   if (animating) return;
   if (swipedAt && Date.now() - swipedAt < 350) return;
   const open = document.querySelector('.sw .row.open');
   if (open && !el.dataset.swdel) { closeSwipe(open); return; }
-  const d = el.dataset, t = editT();
+  const d = el.dataset; let t = editT();
   if (d.swdel) {
     const sw = el.closest('.sw'); sw.style.height = sw.offsetHeight + 'px'; sw.offsetHeight; sw.classList.add('gone');
-    setTimeout(() => { removeExpense(t, d.swdel); renderTop(); }, 220); return;
+    setTimeout(() => { removeExpense(live(t), d.swdel); refreshView(); }, 220); return;
   }
 
   if (d.open) { subscribeTrip(d.open); return push({ s: 'trip', id: d.open }); }
-  if (d.eid) { ex = JSON.parse(JSON.stringify(t.expenses.find(e => e.id === d.eid))); return push({ s: 'expense', id: t.id }); }
+  if (d.eid) { ex = JSON.parse(JSON.stringify(t.expenses.find(e => e.id === d.eid))); ex0 = exKey(); return push({ s: 'expense', id: t.id }); }
   if (d.paid) { readExpense(); ex.paidBy = d.paid; return renderTop(); }
   if (d.only) {
     readExpense();
@@ -1067,15 +1224,16 @@ document.addEventListener('click', async ev => {
   if (d.markpay) {
     const [from, to, amt] = d.markpay.split('|');
     const v = await dialog(`記錄 ${gName(t, from)} 已經俾咗 ${gName(t, to)} 幾多？`, { extra: `<input inputmode="decimal" value="${amt}" aria-label="金額">`, ok: '記錄' });
-    const a = parseFloat(String(v || '').replace(/,/g, ''));
-    if (!(a > 0)) return;
-    t.expenses.push({ id: uid(), kind: 'pay', cat: '找數', desc: '', amount: Math.round(a * 100) / 100, currency: t.base, paidBy: from, to, date: today(), shares: null });
+    if (v === null) return;
+    const a = pnum(v);
+    if (!(Math.round(a * 100) > 0)) return toast('請輸入正確金額');
+    live(t).expenses.push({ id: uid(), ts: Date.now(), kind: 'pay', cat: '找數', desc: '', amount: Math.round(a * 100) / 100, currency: t.base, paidBy: from, to, date: today(), shares: null });
     persist(); renderTop(); return toast('已記錄找數');
   }
   if (d.payid) {
     const e = t.expenses.find(e => e.id === d.payid);
     if (await ask(`刪除「${gName(t, e.paidBy)} 俾咗 ${gName(t, e.to)} ${e.currency} ${fmt(e.amount)}」呢筆找數紀錄？`)) {
-      t.expenses = t.expenses.filter(x => x.id !== d.payid); persist(); renderTop(); toast('已刪除');
+      removeExpense(live(t), d.payid); renderTop();
     }
     return;
   }
@@ -1086,17 +1244,27 @@ document.addEventListener('click', async ev => {
     ex.shares = d.split === 'all' ? null : (ex.shares || Object.fromEntries(t.people.map(p => [p.id, p.weight])));
     return renderTop();
   }
+  if (d.addm && !isSetup()) {
+    const name = (await askInput('組員叫咩名？', '例：外甥女') || '').trim(); if (!name) return;
+    live(t).people.push({ id: uid(), name, weight: 1, alloc: { [d.addm]: 1 } }); persist(); return renderTop();
+  }
   if (d.addm) { t.people.push({ id: uid(), name: '', weight: 1, alloc: { [d.addm]: 1 } }); saveIfReal(); renderTop(); $$('[data-pn]').filter(i => !i.value).pop()?.focus(); return; }
   if (d.delp) {
     if (t.expenses.some(e => e.shares && e.shares[d.delp])) return toast('有消費揀咗呢個人，請先改返嗰啲消費');
+    if (t.people.length < 2) return toast('最少要有一個人');
     const p = t.people.find(p => p.id === d.delp);
     if (p.name && !isSetup() && !await ask(`刪除「${p.name}」？`)) return;
+    if (!isSetup()) t = live(t);
     t.people = t.people.filter(p => p.id !== d.delp); saveIfReal(); return renderTop();
   }
   if (d.delg) {
     if (t.expenses.some(e => e.paidBy === d.delg || e.to === d.delg)) return toast('有消費或者找數紀錄關於呢組，請先改返');
+    const only = t.people.filter(p => { const k = Object.keys(allocOf(t, p)); return k.length === 1 && k[0] === d.delg; });
+    if (t.expenses.some(e => e.shares && only.some(p => e.shares[p.id]))) return toast('有消費揀咗呢組嘅人，請先改返嗰啲消費');
+    if (only.length === t.people.length) return toast('最少要留低一組有人');
     const g = t.groups.find(g => g.id === d.delg);
     if (!isSetup() && !await ask(`刪除「${g.name}」同組入面嘅人？`)) return;
+    if (!isSetup()) t = live(t);
     t.groups = t.groups.filter(x => x.id !== d.delg);
     t.people = t.people.filter(p => { if (p.alloc) delete p.alloc[d.delg]; return Object.values(p.alloc || {}).some(v => v > 0); });
     if (t.groups.length < 2) t.people.forEach(p => p.alloc = { [t.groups[0].id]: 1 });
@@ -1110,54 +1278,75 @@ document.addEventListener('click', async ev => {
   switch (d.a) {
     case 'back': back(); break;
     case 'new': if (loading) return toast('載入中，請稍候'); draft = newTrip(); push({ s: 'setup', step: 1 }); break;
-    case 'cancelSetup': if (!draft.name && !draft.people.some(p => p.name) || await ask('放棄呢個新行程？', true, '放棄')) back(); break;
+    case 'cancelSetup': back(); break;
     case 'step2':
       if (!draft.name.trim()) { toast('請輸入行程名稱'); $('#tName')?.focus(); break; }
       draft.base = draft.base || 'HKD'; top().step = 2; top().anim = 1; renderTop(); top().anim = 0; break;
     case 'prevStep': top().step = 1; top().anim = 1; renderTop(); top().anim = 0; break;
     case 'create': createTrip(); break;
     case 'addG': {
+      if (!isSetup()) {
+        const name = (await askInput('新一組叫咩名？', '例：朋友一家') || '').trim(); if (!name) break;
+        const id = uid(); t = live(t); t.groups.push({ id, name }); t.people.push({ id: uid(), name, weight: 1, alloc: { [id]: 1 } }); persist(); renderTop(); break;
+      }
       const g = { id: uid(), name: '' }; t.groups.push(g);
       t.people.push({ id: uid(), name: '', weight: 1, alloc: { [g.id]: 1 } }); saveIfReal(); renderTop(); $$('[data-gn]').pop()?.focus(); break;
     }
     case 'addShared': {
+      let name = '';
+      if (!isSetup()) { name = (await askInput('共同分擔嘅人叫咩名？', '例：媽媽') || '').trim(); if (!name) break; t = live(t); }
       const a = {}; t.groups.forEach(g => a[g.id] = 1 / t.groups.length);
-      t.people.push({ id: uid(), name: '', weight: 1, alloc: a }); saveIfReal(); renderTop(); $$('[data-pn]').filter(i => !i.value).pop()?.focus(); break;
+      t.people.push({ id: uid(), name, weight: 1, alloc: a }); saveIfReal(); renderTop(); if (!name) $$('[data-pn]').filter(i => !i.value).pop()?.focus(); break;
     }
     case 'settings': push({ s: 'settings', id: t.id }); break;
     case 'people': push({ s: 'people', id: t.id }); break;
     case 'settle': push({ s: 'settle', id: t.id }); break;
     case 'addExp':
-      ex = { cat: CAT_NAMES[0], desc: '', amount: '', currency: t.lastCur && (t.lastCur === t.base || t.currencies.some(c => c.code === t.lastCur)) ? t.lastCur : t.base,
-             paidBy: t.groups.some(g => g.id === t.lastPaid) ? t.lastPaid : t.groups[0].id, date: today(), shares: null };
+      { const l = LAST[t.id] || {};
+        ex = { cat: CAT_NAMES[0], desc: '', amount: '', currency: rateOf(t, l.cur) ? l.cur : t.base, paidBy: t.groups.some(g => g.id === l.paid) ? l.paid : t.groups[0].id, date: today(), shares: null }; }
       push({ s: 'expense', id: t.id }); break;
     case 'saveExp': {
+      if (!ex) break;
       readExpense();
-      if (!(ex.amount > 0)) { toast('請輸入金額'); $('#eAmt')?.focus(); break; }
+      if (!(ex.amount > 0)) { toast($('#eAmt').value.trim() ? '金額格式唔啱' : '請輸入金額'); $('#eAmt')?.focus(); break; }
       if (ex.shares && !Object.keys(ex.shares).length) { toast('最少揀一個人有份'); break; }
-      const wasEdit = !!ex.id;
-      if (ex.id) Object.assign(t.expenses.find(e => e.id === ex.id) || {}, ex);
-      else t.expenses.push({ ...ex, id: uid() });
-      t.lastPaid = ex.paidBy; t.lastCur = ex.currency;
-      persist(); document.activeElement?.blur(); back(); toast(wasEdit ? '已更新' : '已加入'); break;
+      if (!rateOf(t, ex.currency)) { const rate = await askRate(ex.currency, t.base); if (!rate || !ex) break; t = live(t); setRate(t, ex.currency, rate); }
+      const wasEdit = !!ex.id, rec = { ...ex, id: ex.id || uid(), ts: Date.now() }, i = t.expenses.findIndex(e => e.id === rec.id);
+      if (i < 0) t.expenses.push(rec); else t.expenses[i] = rec;
+      saveLast(t.id, { paid: ex.paidBy, cur: ex.currency }); ex = null;
+      persist(); document.activeElement?.blur(); back(true); toast(wasEdit ? '已更新' : '已加入'); break;
     }
-    case 'delExp': { const id = ex.id; back(); removeExpense(t, id); break; }
+    case 'delExp': { if (!ex) break; const id = ex.id; ex = null; removeExpense(t, id); back(true); break; }
     case 'copySum':
       if (canShare()) { try { await navigator.share({ title: t.name + ' 結算', text: summaryText(t) }); } catch (err) { if (err && err.name !== 'AbortError') copy(summaryText(t), '已複製結算文字'); } }
       else copy(summaryText(t), '已複製結算文字');
       break;
-    case 'addCur': {
-      const code = (await askInput('外幣代號（例如 JPY、TWD、USD）', 'JPY') || '').trim().toUpperCase();
-      if (!code || code === t.base || t.currencies.some(c => c.code === code)) break;
-      const r = parseFloat(await askInput(`1 ${code} = 幾多 ${t.base}？`, '例：0.052'));
-      t.currencies.push({ code, rate: r > 0 ? r : 0 }); persist(); renderTop(); break;
+    case 'addCur': if (await askCurrency(t)) renderTop(); break;
+    case 'liveRates': {
+      toast('攞緊最新匯率…');
+      const list = (await Promise.all(t.currencies.map(async c => ({ code: c.code, old: c.rate, rate: await liveRate(c.code, t.base) })))).filter(c => c.rate);
+      if (!list.length) { toast('攞唔到匯率，請檢查網絡'); break; }
+      if (!await ask(`${list.map(c => `${c.code}：${c.old} → ${c.rate}`).join('\n')}\n以前嘅消費都會跟新匯率重計。`, false, '更新')) break;
+      list.forEach(c => { if (live(t).currencies.some(x => x.code === c.code)) setRate(live(t), c.code, c.rate); }); renderTop(); toast('已更新匯率'); break;
     }
-    case 'share': copy(location.href.split('#')[0] + '#d=' + b64enc(JSON.stringify(t)), '已複製分享連結'); break;
+    case 'paste': {
+      const v = await dialog('貼上分享連結或者備份文字', { extra: '<textarea aria-label="連結或者備份文字"></textarea>', ok: '匯入' });
+      if (v && v.trim()) importText(v.trim()); break;
+    }
+    case 'pickFile': {
+      const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json,text/plain'; i.id = 'fileIn'; i.hidden = true; $('#fileIn')?.remove(); document.body.append(i);
+      i.onchange = async () => { const f = i.files[0]; if (f) importText(await f.text().catch(() => '')); i.remove(); }; i.click(); break;
+    }
+    case 'share': {
+      const url = LINK.id === t.id && LINK.key === linkKey(t) && LINK.url || linkURL('d', b64enc(linkKey(t)));
+      if (canShare()) try { await navigator.share({ title: t.name, url }); break; } catch (err) { if (err && err.name === 'AbortError') break; }
+      copy(url, '已複製分享連結'); break;
+    }
     case 'export':
       if (IN_CLAUDE) { copy(JSON.stringify(t), '已複製 JSON'); break; }
-      { const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([JSON.stringify(t, null, 2)], { type: 'application/json' }));
-        a.download = `${t.name || 'trip'}.json`; a.click(); }
+      { const name = `${(t.name || 'trip').replace(/[\\/:*?"<>|]/g, '_')}.json`, blob = new Blob([JSON.stringify(t, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'), url = URL.createObjectURL(blob);
+        a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
       break;
     case 'delTrip':
       if (!await ask(`刪除「${t.name}」同埋入面所有消費？`)) break;
@@ -1166,11 +1355,16 @@ document.addEventListener('click', async ev => {
 });
 
 function createTrip() {
-  if (!draft.people.some(p => p.name.trim())) { toast('請最少入一個人嘅名'); return; }
-  draft.people = draft.people.filter(p => p.name.trim());
-  draft.groups.forEach((g, i) => { if (!g.name.trim()) g.name = members(draft, g)[0]?.name || `第 ${i + 1} 組`; });
-  draft.groups = draft.groups.filter(g => draft.people.some(p => allocOf(draft, p)[g.id]));
-  draft.people.forEach(p => { for (const k in p.alloc) if (!draft.groups.some(g => g.id === k)) delete p.alloc[k]; });
+  // 唔靜靜雞刪走未填名嘅人：可以估到就代填，估唔到就叫返你填
+  const need = (sel, msg) => { toast(msg); document.querySelector(sel)?.focus(); };
+  for (const [i, g] of draft.groups.entries()) {
+    const m = members(draft, g);
+    if (!g.name.trim()) { if (m[0]?.name.trim()) g.name = m[0].name; else return need(`[data-gn="${g.id}"]`, `請填第 ${i + 1} 組嘅名，或者刪除呢組`); }
+    if (m.length === 1 && !m[0].name.trim()) m[0].name = g.name;
+  }
+  const noName = draft.people.find(p => !p.name.trim());
+  if (noName) return need(`[data-pn="${noName.id}"]`, '仲有人未填名，請填返或者刪除');
+  if (!draft.people.length) return toast('請最少加一個人');
   const id = draft.id;
   S.trips[id] = draft; draft = null; subscribeTrip(id); persist();
   // setup sheet 換成行程頁：同一層歷史
@@ -1186,68 +1380,108 @@ function createTrip() {
 /* ================= 分享連結 / 匯入 ================= */
 const b64enc = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64dec = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))));
-async function adoptTrip(t) {
-  if (!t || typeof t.id !== 'string' || !Array.isArray(t.groups) || !Array.isArray(t.people) || !Array.isArray(t.expenses)) return toast('資料格式唔啱');
-  t.currencies = t.currencies || []; t.base = t.base || 'HKD';
-  if (S.trips[t.id] && !await ask(`呢部機已經有「${S.trips[t.id].name}」，用新資料取代？`, false, '取代')) return;
-  S.trips[t.id] = t; persist();
-  nav = [{ s: 'home' }, { s: 'trip', id: t.id }]; saveNav();
+// 合併兩部機嘅同一個行程：每筆消費以最後改嗰份為準，刪咗嘅唔會翻生
+function mergeTrip(a, b) {
+  const [n, o] = b.ts > a.ts ? [b, a] : [a, b], del = { ...a.del }, by = {};
+  for (const k in b.del) del[k] = Math.max(del[k] || 0, b.del[k]);
+  for (const e of [...a.expenses, ...b.expenses]) if (!by[e.id] || e.ts >= by[e.id].ts) by[e.id] = e;
+  const expenses = Object.values(by).filter(e => !(del[e.id] >= e.ts && del[e.id]));
+  const gs = new Set(expenses.flatMap(e => [e.paidBy, e.to])), ps = new Set(expenses.flatMap(e => Object.keys(e.shares || {})));
+  const people = [...n.people, ...o.people.filter(p => ps.has(p.id) && !n.people.some(x => x.id === p.id))];
+  people.forEach(p => Object.keys(p.alloc).forEach(g => gs.add(g)));
+  return { ...n, people, groups: [...n.groups, ...o.groups.filter(g => gs.has(g.id) && !n.groups.some(x => x.id === g.id))],
+    currencies: [...n.currencies, ...(n.base === o.base ? o.currencies.filter(c => !n.currencies.some(x => x.code === c.code)) : [])], expenses, del };
+}
+async function adoptTrip(raw) {
+  let t = cleanTrip(raw); if (!t) return toast('資料格式唔啱');
+  if (S.trips[t.id]) {
+    if (!await ask(`呢部機已經有「${S.trips[t.id].name}」。將兩邊嘅消費合併？`, false, '合併')) return;
+    if (S.trips[t.id]) t = cleanTrip(mergeTrip(cleanTrip(S.trips[t.id]), t));
+  }
+  S.trips[t.id] = t; stamped[t.id] = cfgKey(t); subscribeTrip(t.id); persist();
+  ex = draft = null; nav = [{ s: 'home' }, { s: 'trip', id: t.id }]; saveNav();
   try { history.replaceState({ n: 1 }, ''); history.pushState({ n: 2 }, ''); } catch {}
   mount(); toast('已載入行程');
 }
-async function importFile(el) {
-  const f = el.files[0]; if (!f) return;
-  try { await adoptTrip(JSON.parse(await f.text())); } catch { toast('檔案讀唔到'); }
-  el.value = '';
+async function importText(v) {
+  const m = v.match(/#([dz])=([\w-]+)/);
+  try { await adoptTrip(JSON.parse(m ? await unpack(m[1], m[2]) : v)); } catch { toast(m ? '分享連結壞咗或者唔完整' : '內容讀唔到'); }
+}
+async function pipe(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+async function unpack(kind, s) {
+  if (kind === 'd') return b64dec(s);
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+  return new TextDecoder().decode(await pipe(Uint8Array.from(bin, c => c.charCodeAt(0)), new DecompressionStream('deflate-raw')));
+}
+// 壓縮連結要時間整，開設定頁時預先整好，撳嗰下先即刻用得
+let LINK = {};
+const linkKey = t => JSON.stringify(cleanTrip(t));
+const linkURL = (k, v) => location.href.split('#')[0] + `#${k}=` + v;
+async function prepLink(t) {
+  const key = linkKey(t); if (LINK.key === key) return;
+  try {
+    const u = await pipe(new TextEncoder().encode(key), new CompressionStream('deflate-raw'));
+    let b = ''; for (const x of u) b += String.fromCharCode(x);
+    LINK = { id: t.id, key, url: linkURL('z', btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')) };
+  } catch {}
 }
 function checkHash() {
-  const m = location.hash.match(/^#d=(.+)$/); if (!m) return;
-  try { history.replaceState(history.state, '', location.pathname + location.search); } catch {}
-  try { adoptTrip(JSON.parse(b64dec(m[1]))); } catch { toast('分享連結壞咗'); }
+  const h = location.hash; if (!/^#[dz]=/.test(h)) return;
+  try { history.replaceState({ n: nav.length }, '', location.pathname + location.search); } catch {}
+  importText(h);
 }
+window.addEventListener('hashchange', checkHash);
+// 另一個分頁改咗資料：即刻跟返
+window.addEventListener('storage', e => { if (IN_CLAUDE || e.key !== KEY || !e.newValue) return; loadLocal(); remoteRefresh(); });
 
 /* ================= claude.ai 雲端同步 =================
   trips/{tripId}                 行程設定（唔包消費）
   trips/{tripId}/expenses/{id}   每筆消費一份文件，兩個人同時加都唔會互相覆蓋
 */
 let db = null, loading = IN_CLAUDE, dbReady = false, syncText = '', pushTimer = null;
-let syncedT = {}, syncedE = {}, subscribed = {};
-const cfgOf = t => { const { expenses, ...c } = t; return c; };
+let syncedT = {}, syncedE = {}, subscribed = {}, expReady = {}, pushing = false, retry = 0;
+const JE = e => JSON.stringify(cleanExp(e)), JC = t => JSON.stringify(cleanCfg(t));
 function setSync(txt) { syncText = txt; $$('[data-sync]').forEach(el => el.textContent = txt); }
 const OK = '☁︎ 已同步';
 
 function pushSoon() { if (db && dbReady) { clearTimeout(pushTimer); pushTimer = setTimeout(push2, 400); } }
-async function push2() {
+async function push2() {   // 寫成功先當已同步；失敗就保留，自動再試
+  if (pushing) return pushSoon();
+  pushing = true;
+  const mark = (map, k, before, v) => { if (map && map[k] === before) { if (v === undefined) delete map[k]; else map[k] = v; } };
   try {
     for (const t of Object.values(S.trips)) {
-      const j = JSON.stringify(cfgOf(t));
-      if (syncedT[t.id] !== j) { syncedT[t.id] = j; await db.doc('trips/' + t.id).set(JSON.parse(j)); }
+      const j = JC(t), was = syncedT[t.id];
+      if (was !== j) { await db.doc('trips/' + t.id).set(JSON.parse(j)); mark(syncedT, t.id, was, j); }
       if (!subscribed[t.id]) continue;
-      const known = syncedE[t.id] || (syncedE[t.id] = {}), now = new Set();
-      for (const e of t.expenses) {
-        const ej = JSON.stringify(e); now.add(e.id);
-        if (known[e.id] !== ej) { known[e.id] = ej; await db.doc(`trips/${t.id}/expenses/${e.id}`).set(JSON.parse(ej)); }
+      const known = syncedE[t.id] || (syncedE[t.id] = {}), now = new Set(t.expenses.map(e => e.id));
+      for (const e of [...t.expenses]) {
+        const ej = JE(e), w = known[e.id];
+        if (w !== ej) { await db.doc(`trips/${t.id}/expenses/${e.id}`).set(JSON.parse(ej)); mark(syncedE[t.id], e.id, w, ej); }
       }
-      for (const id of Object.keys(known)) if (!now.has(id)) { delete known[id]; await db.doc(`trips/${t.id}/expenses/${id}`).delete(); }
+      for (const id of Object.keys(known)) if (!now.has(id)) { const w = known[id]; await db.doc(`trips/${t.id}/expenses/${id}`).delete(); mark(syncedE[t.id], id, w); }
     }
     for (const id of Object.keys(syncedT)) if (!S.trips[id]) {
-      delete syncedT[id];
       for (const eid of Object.keys(syncedE[id] || {})) await db.doc(`trips/${id}/expenses/${eid}`).delete();
       delete syncedE[id];
-      await db.doc('trips/' + id).delete();
+      await db.doc('trips/' + id).delete(); delete syncedT[id];
     }
-    setSync(OK);
+    retry = 0; setSync(OK);
   } catch (err) {
-    setSync(/not_granted|not_writer|permission/i.test(String(err)) ? '你只可以睇，唔可以改（請擁有人俾你編輯權限）' : '同步失敗，稍後再試');
-  }
+    if (/not_granted|not_writer|permission/i.test(String(err))) setSync('你只可以睇，唔可以改（請擁有人俾你編輯權限）');
+    else { setSync('未同步，會自動再試'); clearTimeout(pushTimer); pushTimer = setTimeout(push2, Math.min(60000, 2000 * 2 ** retry++)); }
+  } finally { pushing = false; }
 }
+window.addEventListener('online', () => { retry = 0; pushSoon(); });
 
 function remoteRefresh() {
-  if (animating || G) return setTimeout(remoteRefresh, 450);
+  if (animating || G || SW) return setTimeout(remoteRefresh, 450);
+  if (nav.some(n => n.id && !S.trips[n.id])) {   // 行程喺第二度俾人刪咗
+    if (dlgCancel) dlgCancel(); ex = null; nav = [{ s: 'home' }]; saveNav(); try { history.replaceState({ n: 1 }, ''); } catch {} mount(); return toast('行程已經俾人刪除');
+  }
   if (MODAL[top().s]) { const el = curScreen(), b = baseIndex(); if (el && nav[b]) refreshScreen(el, nav[b], b); return; }  // 唔郁 sheet
   const a = document.activeElement;
   if (a && a.matches && a.matches('input, select, textarea')) return;
-  if (top().id && !S.trips[top().id]) { nav = [{ s: 'home' }]; saveNav(); return mount(); }
   renderTop();
 }
 
@@ -1258,10 +1492,11 @@ function subscribeTrip(id) {
     if (snap.metadata?.fromCache && !snap.docs.length) return;
     const t = S.trips[id]; if (!t) return;
     const prev = syncedE[id] || {}, local = t.expenses, known = {};
-    let list = snap.docs.map(d => { const e = JSON.parse(JSON.stringify(d.data())); known[e.id] = JSON.stringify(e); return e; });
+    let list = snap.docs.map(d => cleanExp(d.data())).filter(Boolean); list.forEach(e => { known[e.id] = JSON.stringify(e); });
+    expReady[id] = true;
     // 保留未上傳嘅本機改動
     const gone = new Set(Object.keys(prev).filter(k => !local.some(e => e.id === k)));
-    const changed = local.filter(e => prev[e.id] !== JSON.stringify(e));
+    const changed = local.filter(e => prev[e.id] !== JE(e));
     list = list.filter(e => !gone.has(e.id) && !changed.some(c => c.id === e.id)).concat(changed);
     syncedE[id] = known; t.expenses = list;
     if (gone.size || changed.length) pushSoon();
@@ -1278,21 +1513,21 @@ async function connect() {
   db.collection('trips').onSnapshot(snap => {
     if (snap.metadata?.fromCache && !snap.docs.length) return;
     const server = {};
-    snap.docs.forEach(d => { const c = JSON.parse(JSON.stringify(d.data())); if (c && c.id) server[c.id] = c; });
+    snap.docs.forEach(d => { const c = cleanCfg(d.data()); if (c) server[c.id] = c; });
     const prev = syncedT, next = {};
     syncedT = {}; for (const id in server) syncedT[id] = JSON.stringify(server[id]);
     for (const id in server) {
       const local = S.trips[id];
-      if (dbReady && local && prev[id] !== undefined && JSON.stringify(cfgOf(local)) !== prev[id]) { next[id] = local; continue; } // 本機改咗未上傳
+      if (dbReady && local && prev[id] !== undefined && JC(local) !== prev[id]) { next[id] = local; continue; } // 本機改咗未上傳
       if (dbReady && !local && prev[id] !== undefined) continue;                                                              // 本機啱啱刪咗
-      next[id] = { ...server[id], expenses: local ? local.expenses : [] };
+      next[id] = { ...server[id], expenses: local ? local.expenses : [], del: local?.del || {} };
     }
-    if (dbReady) for (const id in S.trips) if (!(id in server) && !(id in prev)) next[id] = S.trips[id];                      // 本機新建未上傳
-    S.trips = next;
-    if (!dbReady) {
-      dbReady = true; loading = false; clearTimeout(timer); setSync(OK);
+    for (const id in S.trips) if (!(id in server) && !(id in prev)) next[id] = S.trips[id];                      // 本機新建未上傳
+    S.trips = next; initStamp();
+    const first = !dbReady; if (first) { dbReady = true; loading = false; clearTimeout(timer); setSync(OK); }
+    for (const id in S.trips) subscribeTrip(id);
+    if (first) {
       if (nav.length === 1) restoreNav();
-      nav.forEach(n => n.id && subscribeTrip(n.id));
       mount();
     } else remoteRefresh();
     saveLocal(); pushSoon();
@@ -1306,6 +1541,7 @@ mount();
 checkHash();
 connect();
 if (!IN_CLAUDE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!IN_CLAUDE) try { navigator.storage?.persist?.().catch(() => {}); } catch {}
 }
 </script>
 </body>
