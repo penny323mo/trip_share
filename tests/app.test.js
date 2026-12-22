@@ -75,6 +75,15 @@ for (const [k, m] of [['空組', t => { t.groups = []; }], ['日期係數字', t
   test('壞連結唔會搞死個 app：' + k, async p => { const t = T(); t.id = 'bad'; m(t); await p.goto('about:blank'); await p.goto(p.base + '#d=' + enc(t)); await W(p); await p.reload(); await W(p); ok((await p.innerText('#app')).length > 20); });
 test('惡意連結行唔到程式', async p => { const t = T(), x = '"><img src=x onerror="window.PWN=1">'; t.id = 'evil'; t.name = t.base = x; t.people[0].weight = t.people[1].name = t.groups[0].name = x; t.currencies = [{ code: x, rate: x }]; Object.assign(t.expenses[0], { amount: x, desc: x, cat: x, currency: x, shares: { p1: x } }); await p.goto('about:blank'); await p.goto(p.base + '#d=' + enc(t)); await W(p);
   await p.locator('[data-eid]').first().click(); await W(p); await p.click('.sh [data-a=back]'); await W(p); await p.click('.pill'); await W(p); await back(p); await p.click('[data-a=settings]'); await W(p); await p.click('[data-a=people]'); await W(p); eq(await p.evaluate(() => window.PWN), undefined); });
+test('搜尋、篩選、由結果修改', async p => {
+  await add(p, '88.5'); await p.click('[data-a=find]'); await W(p); const n = () => p.locator('#hits .sw').count(); eq(await n(), 3);
+  await p.fill('#fq', '88.5'); eq(await n(), 1); await p.fill('#fq', '"><b'); ok((await p.innerText('#hits')).includes('搵唔到')); await p.fill('#fq', ''); await p.locator('[data-fk=by]').nth(2).click(); eq(await n(), 1); ok((await p.innerText('#hits .bal')).includes('6,000.00'));
+  await p.locator('[data-fk=cat]').nth(1).click(); eq(await n(), 0); await p.locator('[data-fk=by]').nth(0).click(); eq(await n(), 2);
+  await p.click('#hits [data-eid=e1]'); await W(p); await p.fill('#eAmt', '1000'); await p.click('.sh .cta'); await W(p); ok((await p.innerText('#hits .bal')).includes('1,088.50')); await swipe(p, '#hits .sw', -320); eq(await n(), 1);
+  await p.reload(); await W(p); eq(await p.innerText('.screen .lt'), '搜尋'); await back(p); eq(await p.innerText('.screen .lt'), '東京'); });
+test('結算類別撳入去睇明細', async p => { await p.click('[data-findcat=酒店]'); await W(p); eq(await p.locator('#hits .sw').count(), 1); await back(p); eq(await p.innerText('.screen .lt'), '結算'); }, { nav: N('settle') });
+test('同一日後加嘅排先，修改唔會郁位', async p => { for (const a of ['1', '2', '3']) await add(p, a); const o = () => p.locator('.tl .sw .r').evaluateAll(x => x.slice(0, 3).map(y => y.innerText)); eq(await o(), ['HKD 3.00', 'HKD 2.00', 'HKD 1.00']); await p.locator('[data-eid]').nth(1).click(); await W(p); await p.fill('#eAmt', '22'); await p.click('.sh .cta'); await W(p); eq(await o(), ['HKD 3.00', 'HKD 22.00', 'HKD 1.00']); });
+test('改完名即刻分享都係短連結', async p => { await p.fill('#sName', '新名'); await p.click('[data-a=share]'); await W(p, 200); ok((await p.evaluate(() => window.__clip)).includes('#z=')); }, { nav: N('settings') });
 test('資料損壞會留備份', async p => { await p.evaluate(() => { localStorage.trip_share_v3 = '{"trips":{bad'; }); await p.reload(); await W(p); eq(await p.evaluate(() => localStorage.trip_share_v3_backup), '{"trips":{bad'); });
 test('儲存失敗有提示', async p => { await p.evaluate(() => { Storage.prototype.setItem = () => { throw Error('full'); }; }); await add(p, '5'); ok((await p.innerText('#toast')).includes('儲存唔到')); });
 test('雲端：首頁即刻有數', async p => { await W(p, 300); ok((await p.innerText('.wc')).includes('10,000.00')); }, { cloud: 1 });
@@ -83,7 +92,26 @@ test('雲端：加消費唔會重寫設定、唔會無限寫', async p => { awai
 test('雲端：對方改同刪會跟', async p => { await W(p, 300); await p.click('.wc'); await W(p); await p.evaluate(() => { delete __store['trips/t1/expenses/e1']; __fire(); }); await W(p, 200); eq(await rows(p), 1); await p.click('.plus'); await W(p); await p.evaluate(() => { for (const k in __store) delete __store[k]; __fire(); }); await W(p); eq(await p.innerText('.screen .lt'), '旅程'); eq(await p.locator('.wc').count(), 0); }, { cloud: 1 });
 test('離線開到，錯誤頁唔會入快取', async p => { await p.evaluate(async () => { await caches.open('other-app'); await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }); await p.reload(); await W(p); down.on = true; try { await p.reload(); await W(p); eq(await p.innerText('.screen .lt'), '東京'); await p.reload(); eq(await p.innerText('.screen .lt'), '東京'); } finally { down.on = false; } ok(await p.evaluate(() => caches.has('other-app'))); }, { sw: 1, last: 1 });
 
+// 直接攞計數嗰段 code，用隨機行程驗算
+function fuzz() {
+  const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), a = src.indexOf('/* ================= 計數'), b = src.indexOf('const settleLine');
+  const { compute } = new Function(src.slice(a, b) + ';return { compute };')();
+  let seed = 7; const R = n => (seed = (seed * 48271) % 2147483647) % n;
+  for (let k = 0; k < 5000; k++) {
+    const groups = [...Array(1 + R(5))].map((_, i) => ({ id: 'g' + i })), G = () => groups[R(groups.length)].id;
+    const people = [...Array(1 + R(7))].map((_, i) => ({ id: 'p' + i, weight: R(5) / 2, alloc: R(3) ? { [G()]: 1 } : Object.fromEntries(groups.map(g => [g.id, R(101) / 100])) }));
+    const t = { base: 'HKD', groups, people, currencies: [{ code: 'JPY', rate: 0.0523 }], expenses: [...Array(R(12))].map((_, i) => ({ id: 'e' + i, amount: R(1e7) / 100, currency: R(2) ? 'HKD' : 'JPY', paidBy: G(), shares: R(3) ? null : { ['p' + R(8)]: 1 + R(3) }, ...(R(6) ? {} : { kind: 'pay', to: G() }) })) };
+    const r = compute(t), sum = o => Object.values(o).reduce((x, y) => x + y, 0), near = (x, y, m) => ok(Math.abs(x - y) < 0.011 * (1 + groups.length), `${m} #${k}: ${x} vs ${y}`);
+    near(sum(r.net), 0, '淨額加埋係 0'); near(sum(r.gCost), r.total, '應付加埋＝總數'); near(sum(r.pCost), r.total, '每人加埋＝總數');
+    near(r.total, t.expenses.filter(e => e.kind !== 'pay').reduce((x, e) => x + e.amount * (e.currency === 'JPY' ? 0.0523 : 1), 0), '冇消費漏計');
+    const left = { ...r.net }; for (const x of r.transfers) { left[x.from] += x.amt; left[x.to] -= x.amt; ok(x.amt > 0 && x.from !== x.to); } for (const g in left) near(left[g], 0, '找完數就打和');
+    ok(r.transfers.length < groups.length || !r.transfers.length);
+  }
+  console.log('✓ 隨機驗算 5000 個行程');
+}
+
 (async () => {
+  fuzz();
   await new Promise(r => srv.listen(0, r)); const base = `http://localhost:${srv.address().port}/index.html`;
   const b = await chromium.launch(); let bad = 0, n = 0;
   const run = async ({ name, fn, opt }) => {
