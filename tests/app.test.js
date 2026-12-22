@@ -84,6 +84,10 @@ test('搜尋、篩選、由結果修改', async p => {
 test('結算類別撳入去睇明細', async p => { await p.click('[data-findcat=酒店]'); await W(p); eq(await p.locator('#hits .sw').count(), 1); await back(p); eq(await p.innerText('.screen .lt'), '結算'); }, { nav: N('settle') });
 test('同一日後加嘅排先，修改唔會郁位', async p => { for (const a of ['1', '2', '3']) await add(p, a); const o = () => p.locator('.tl .sw .r').evaluateAll(x => x.slice(0, 3).map(y => y.innerText)); eq(await o(), ['HKD 3.00', 'HKD 2.00', 'HKD 1.00']); await p.locator('[data-eid]').nth(1).click(); await W(p); await p.fill('#eAmt', '22'); await p.click('.sh .cta'); await W(p); eq(await o(), ['HKD 3.00', 'HKD 22.00', 'HKD 1.00']); });
 test('改完名即刻分享都係短連結', async p => { await p.fill('#sName', '新名'); await p.click('[data-a=share]'); await W(p, 200); ok((await p.evaluate(() => window.__clip)).includes('#z=')); }, { nav: N('settings') });
+test('封面：跟行程名自動揀、可以改、會記住', async (p, st) => {
+  const tint = () => p.evaluate(() => getComputedStyle(document.querySelector('.screen:last-child')).getPropertyValue('--tl').trim());
+  eq(await p.locator('.covs .on').getAttribute('data-cover'), 'fuji'); const a = await tint(); await p.click('[data-cover=sea]'); eq((await st()).t1.cover, 'sea'); ok(await tint() !== a); await p.reload(); await W(p); eq(await p.locator('.covs .on').getAttribute('data-cover'), 'sea'); await back(p); eq(await p.locator('.cov .art').count(), 1);
+  await back(p); await p.click('[data-a=new]'); await W(p); await p.fill('#tName', '首爾'); eq(await p.locator('.sh .covs .on').getAttribute('data-cover'), 'city'); }, { nav: N('settings') });
 test('資料損壞會留備份', async p => { await p.evaluate(() => { localStorage.trip_share_v3 = '{"trips":{bad'; }); await p.reload(); await W(p); eq(await p.evaluate(() => localStorage.trip_share_v3_backup), '{"trips":{bad'); });
 test('儲存失敗有提示', async p => { await p.evaluate(() => { Storage.prototype.setItem = () => { throw Error('full'); }; }); await add(p, '5'); ok((await p.innerText('#toast')).includes('儲存唔到')); });
 test('雲端：首頁即刻有數', async p => { await W(p, 300); ok((await p.innerText('.wc')).includes('10,000.00')); }, { cloud: 1 });

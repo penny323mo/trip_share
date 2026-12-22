@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>旅程夾數</title>
-<meta name="claude:search" content="A phone-style app for splitting trip costs between families or groups. Create a trip, set each group's members and anyone whose share is split between groups, add expenses with who paid and in which currency, and a live bar shows who owes whom. Similar to Splitwise, with weighted shares, iOS-style screens and swipe-back navigation.">
+<meta name="claude:search" content="A phone-style app for splitting trip costs between families or groups. Create a trip, set each group's members and anyone whose share is split between groups, add expenses with who paid and in which currency, and a live bar shows who owes whom. Similar to Splitwise, with weighted shares, iOS-style screens, swipe-back navigation and an illustrated landscape cover whose colour themes each trip.">
 <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -89,32 +89,47 @@
   .row label { flex:none; font-size:16px; }
   .danger { color:var(--neg) !important; }
 
-  .ci { width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center; flex:none; background:var(--fill); }
-  .ci svg { width:19px; height:19px; fill:var(--ink); opacity:.78; }
+  .screen, .sl { --inv:var(--tl); --oninv:#fff; }
+  :root[data-theme=dark] :is(.screen, .sl) { --inv:var(--td); --oninv:#15110f; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) :is(.screen, .sl) { --inv:var(--td); --oninv:#15110f; } }
+  .ci { width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center; flex:none; background:var(--fill); background:color-mix(in srgb, var(--c, #777) 15%, var(--card)); }
+  .ci svg { width:20px; height:20px; fill:var(--c, var(--ink)); fill:color-mix(in srgb, var(--c, #777) 82%, var(--ink)); }
   .av { width:30px; height:30px; border-radius:50%; color:#fff; font-size:13px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; flex:none; }
   .av.sm { width:20px; height:20px; font-size:10px; }
   .av.lg { width:48px; height:48px; font-size:19px; }
   .avs { display:flex; } .avs .av { box-shadow:0 0 0 2px var(--tc, var(--card)); } .avs .av + .av { margin-left:-8px; }
 
   /* ---------- 首頁：錢包卡 ---------- */
-  .wc { position:relative; display:flex; flex-direction:column; width:100%; min-height:196px; border:none; border-radius:22px; padding:20px 20px 18px; margin-bottom:14px;
-        text-align:left; color:#fff; background:linear-gradient(145deg, rgba(255,255,255,.1), rgba(255,255,255,0) 55%), var(--tc);
-        box-shadow:0 14px 30px -12px rgba(0,0,0,.45), inset 0 0 0 .5px rgba(255,255,255,.12); transition:transform .18s var(--ease); overflow:hidden; }
+  .wc { position:relative; display:flex; flex-direction:column; width:100%; min-height:226px; border:none; border-radius:24px; padding:20px 20px 18px; margin-bottom:14px;
+        text-align:left; color:#fff; background:#222; isolation:isolate;
+        box-shadow:0 16px 32px -14px rgba(0,0,0,.5); transition:transform .18s var(--ease); overflow:hidden; }
   .wc:active { transform:scale(.98); }
-  .wc::after { content:""; position:absolute; right:-60px; top:-60px; width:200px; height:200px; border-radius:50%; border:1px solid rgba(255,255,255,.08); }
+  .art { position:absolute; inset:0; width:100%; height:100%; z-index:-1; display:block; }
+  .wc::after, .cov::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(75deg, rgba(0,0,0,.5), rgba(0,0,0,0) 62%), linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,0) 36%, rgba(0,0,0,.16) 52%, rgba(0,0,0,.62)); }
+  .wc .tot, .wc .lb, .wc .n { text-shadow:0 1px 8px rgba(0,0,0,.35); }
   .wc .hd { display:flex; align-items:flex-start; gap:12px; }
-  .wc .n { flex:1; font-size:19px; font-weight:600; line-height:1.25; overflow-wrap:anywhere; }
-  .wc .cnt { font-size:13px; opacity:.6; white-space:nowrap; padding-top:3px; }
-  .wc .d { font-size:13px; opacity:.6; margin-top:2px; }
-  .wc .lb { font-size:12px; opacity:.55; margin-top:auto; padding-top:18px; }
+  .wc .n { flex:1; font-size:23px; font-weight:700; letter-spacing:-.01em; line-height:1.25; overflow-wrap:anywhere; }
+  .wc .cnt { font-size:13px; opacity:.9; white-space:nowrap; padding-top:3px; }
+  .wc .d { font-size:13px; opacity:.9; margin-top:2px; }
+  .wc .lb { font-size:13px; opacity:.9; margin-top:auto; padding-top:18px; }
   .wc .tot { font-size:34px; font-weight:600; line-height:1.1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
-  .wc .tot small { font-size:15px; font-weight:500; opacity:.6; margin-right:6px; letter-spacing:0; }
-  .wc .ft { display:flex; align-items:center; gap:10px; margin-top:16px; font-size:14px; }
-  .wc .ft span { flex:1; opacity:.85; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .wc .tot small { font-size:15px; font-weight:500; opacity:.9; margin-right:6px; letter-spacing:0; }
+  .wc .ft { display:flex; align-items:center; gap:10px; margin:12px -20px -18px; padding:12px 20px 14px; font-size:14px; background:rgba(0,0,0,.28); }
+  .wc .ft span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .wc .ft b { font-weight:600; }
   .wc .avs .av { box-shadow:0 0 0 2px var(--tc); background:rgba(255,255,255,.18) !important; }
-  .wc .chev { color:rgba(255,255,255,.5); }
-  .ghost { border:1px dashed var(--ink3); border-radius:22px; padding:26px 22px; color:var(--ink2); }
+  .wc .chev { color:rgba(255,255,255,.8); }
+  .cov { position:relative; isolation:isolate; overflow:hidden; color:#fff; margin:calc(-44px - var(--st)) calc(-1 * var(--sr)) 0 calc(-1 * var(--sl)); padding:calc(48px + var(--st)) var(--sr) 20px var(--sl); min-height:calc(300px + var(--st)); display:flex; }
+  .cov .ct { flex:1; width:100%; max-width:640px; margin:0 auto; display:flex; flex-direction:column; text-shadow:0 1px 10px rgba(0,0,0,.25); }
+  .cov .cd { font-size:14px; }
+  .cov .bal { margin:auto 0 0; padding-top:70px; } .cov .bal .k { color:#fff; font-size:14px; } .cov .bal .v small { color:#fff; }
+  .screen:has(.cov):not(.sc) .nb :is(.nbb, .ib) { color:#fff; }
+  .covs { display:flex; gap:10px; overflow-x:auto; margin:0 calc(-1 * var(--sr)) 0 calc(-1 * var(--sl)); padding:3px var(--sr) 6px var(--sl); scrollbar-width:none; }
+  .covs::-webkit-scrollbar { display:none; }
+  .covs button { position:relative; isolation:isolate; flex:none; width:104px; height:78px; border:none; border-radius:14px; overflow:hidden; color:#fff; font-size:14px; font-weight:600; text-align:left; padding:8px 10px; display:flex; align-items:flex-start; background:#333; }
+  .covs button.on { box-shadow:0 0 0 2px var(--bg), 0 0 0 4.5px var(--inv); }
+  .ghost .pic { position:relative; isolation:isolate; height:170px; margin:-26px -22px 20px; border-radius:21px 21px 0 0; overflow:hidden; }
+  .ghost { background:var(--card); box-shadow:0 0 0 .5px var(--sep); border-radius:22px; padding:26px 22px; color:var(--ink2); }
   .ghost b { display:block; color:var(--ink); font-size:20px; font-weight:600; margin-bottom:6px; }
   .steps3 { margin-top:18px; }
   .steps3 div { display:flex; gap:14px; align-items:baseline; padding:12px 0; border-top:.5px solid var(--sep); font-size:15px; }
@@ -150,6 +165,7 @@
   .bal .v small { font-size:17px; color:var(--ink2); font-weight:500; margin-right:8px; letter-spacing:0; }
   .split { display:flex; height:6px; border-radius:3px; overflow:hidden; gap:2px; margin:16px 0 10px; }
   .split i { display:block; height:100%; }
+  .tl > .sync:not(:empty) { margin-top:14px; }
   .legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:var(--ink2); }
   .legend span { display:flex; align-items:center; gap:6px; }
   .legend i { width:8px; height:8px; border-radius:2px; display:inline-block; }
@@ -175,24 +191,24 @@
 
   /* ---------- 表單元件 ---------- */
   .amtbox { padding:18px 0 8px; text-align:center; }
-  .curp { appearance:none; -webkit-appearance:none; background:var(--fill); border:none; border-radius:14px; padding:6px 14px; font-weight:600; font-size:16px; width:auto; color:var(--ink); }
+  .curp { appearance:none; -webkit-appearance:none; background:var(--fill); border:none; border-radius:14px; padding:6px 14px; font-weight:600; font-size:16px; text-align:center; text-align-last:center; width:auto; color:var(--ink); }
   .amtbox input { width:100%; border:none; background:none; text-align:center; font-size:52px; font-weight:600; padding:6px 0 2px; letter-spacing:-.03em; font-variant-numeric:tabular-nums; outline:none; caret-color:var(--accent); }
   .amtbox input::placeholder { color:var(--ink3); }
   .amtbox .cv { font-size:13px; color:var(--ink2); min-height:18px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:8px; }
   .tile { display:flex; flex-direction:column; align-items:center; gap:8px; padding:14px 6px 12px; border:none; border-radius:16px; background:var(--card);
           font-size:14px; box-shadow:0 0 0 .5px var(--sep); transition:transform .12s; }
-  .tile.on { box-shadow:0 0 0 2px var(--ink); font-weight:600; }
+  .tile.on { box-shadow:0 0 0 2px var(--inv); font-weight:600; }
   .tile:active { transform:scale(.96); }
   .cats { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; }
   .cats .tile { padding:12px 4px 10px; font-size:13px; }
-  .cats .tile.on .ci { background:var(--inv); } .cats .tile.on .ci svg { fill:var(--oninv); opacity:1; }
+  .cats .tile.on .ci { background:var(--inv); } .cats .tile.on .ci svg { fill:var(--oninv); }
   .segc { display:flex; background:var(--fill); border-radius:11px; padding:2px; }
   .segc button { flex:1; border:none; background:none; border-radius:9px; padding:8px 6px; font-size:14px; min-height:36px; color:var(--ink2); }
   .segc button.on { background:var(--card); color:var(--ink); box-shadow:0 2px 6px rgba(0,0,0,.1), 0 0 0 .5px rgba(0,0,0,.04); font-weight:600; }
   .steps { display:flex; gap:6px; margin:0 0 18px; }
   .steps i { flex:1; height:3px; border-radius:2px; background:var(--fill); }
-  .steps i.on { background:var(--ink); }
+  .steps i.on { background:var(--inv); }
   .field { background:var(--card); border-radius:14px; padding:0 16px; box-shadow:0 0 0 .5px var(--sep); }
   .field input { width:100%; border:none; background:none; padding:15px 0; outline:none; }
   .ck { width:24px; height:24px; border-radius:12px; border:1.5px solid var(--ink3); background:none; flex:none; display:flex; align-items:center; justify-content:center; padding:0; }
@@ -221,18 +237,23 @@
   .unit .nm { font-size:13px; color:var(--ink2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
   /* 結算 */
-  .hero { background:var(--inv); color:var(--oninv); border-radius:22px; padding:22px 20px 20px; margin:10px 0 12px; }
-  .hero .pair { display:flex; align-items:center; gap:12px; font-size:15px; }
-  .hero .pair b { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .hero .pair span { opacity:.55; }
+  .hero { background:var(--tl); color:#fff; border-radius:22px; padding:22px 20px 20px; margin:10px 0 12px; }
+  .hero .pair { display:flex; align-items:flex-start; justify-content:center; gap:14px; font-size:15px; }
+  .hero .pair > div { flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .hero .pair .av { box-shadow:0 0 0 2.5px #fff; }
+  .hero .arr { display:block; width:44px; height:20px; margin-top:2px; }
+  .hero:has(.pair) .v { text-align:center; margin-top:16px; }
+  .hero .pair b { max-width:100%; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hero .pair > span { font-size:13px; text-align:center; padding-top:4px; } .hero .pair .av { opacity:1; }
   .hero .v { font-size:40px; font-weight:600; letter-spacing:-.03em; font-variant-numeric:tabular-nums; line-height:1.15; margin-top:10px; }
-  .hero .v small { font-size:17px; font-weight:500; opacity:.55; margin-right:8px; letter-spacing:0; }
-  .hero .k { font-size:13px; opacity:.55; }
+  .hero .v small { font-size:17px; font-weight:500; opacity:.85; margin-right:8px; letter-spacing:0; }
+  .hero .k { font-size:13px; opacity:.85; }
+  .split.cs { height:12px; border-radius:6px; margin:0 0 12px; }
   .row .s > span { display:inline-block; white-space:nowrap; }
   .row[data-payid] .s, .row[data-payid] .t { white-space:normal; overflow-wrap:anywhere; }
   .row[data-findcat] .r { min-width:92px; }
   .bars { height:4px; border-radius:2px; background:var(--fill); overflow:hidden; margin-top:8px; }
-  .bars i { display:block; height:100%; border-radius:2px; background:var(--ink); opacity:.75; }
+  .bars i { display:block; height:100%; border-radius:2px; background:var(--ink); }
   .pos { color:var(--accent); } .neg { color:var(--neg); }
   .sw { position:relative; overflow:hidden; transition:height .22s var(--ease), opacity .22s; }
   .sw + .sw::before { content:""; position:absolute; z-index:2; top:0; right:0; left:var(--inset, 16px); height:.5px; background:var(--sep); }
@@ -244,7 +265,7 @@
   .toast.act.on { pointer-events:auto; }
   .toast.act { display:flex; align-items:center; gap:14px; padding:8px 8px 8px 18px; }
   .toast button { border:none; background:rgba(127,127,127,.3); color:inherit; font-weight:700; font-size:14px; border-radius:14px; padding:6px 14px; }
-  .mark { margin-top:16px; width:100%; height:44px; border:none; border-radius:12px; background:rgba(127,127,127,.22); color:inherit; font-size:15px; font-weight:600; }
+  .mark { margin-top:16px; width:100%; height:44px; border:none; border-radius:12px; background:rgba(255,255,255,.18); color:inherit; font-size:15px; font-weight:600; }
   .mark:active { opacity:.6; }
   .qp { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
   .qp button { border:none; background:var(--fill); border-radius:16px; padding:6px 12px; font-size:14px; min-height:34px; }
@@ -273,7 +294,8 @@
   @media (min-width:600px) and (min-height:560px) {
     .in { max-width:720px; }
     .in.tw { max-width:1180px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:44px; align-items:start; }
-    .tp { display:block; position:sticky; top:calc(44px + var(--st)); padding-top:58px; }
+    .tp { display:block; position:sticky; top:calc(44px + var(--st)); padding-top:20px; }
+    .cov { min-height:calc(270px + var(--st)); } .cov .ct { max-width:1180px; }
     .tp .gh { margin-top:0; }
     .tp .hero { margin-top:0; }
     .pill { display:none; }
@@ -304,7 +326,7 @@
   .gf a { color:var(--accent); } .gf.bad { color:var(--neg); }
   .pcts + .gf { margin:0 16px 14px; } .pcts + .gf:empty { display:none; }
   @media (max-height:500px) {
-    .lt { font-size:28px; }
+    .lt { font-size:28px; } .cov { min-height:0; } .cov .bal { padding-top:26px; }
     .pill { min-height:48px; padding:6px 14px; } .plus { width:48px; height:48px; border-radius:16px; } .cta { height:46px; }
     .dock { padding-top:6px; padding-bottom:calc(6px + var(--sb)); }
     .bal .v, .wc .tot, .hero .v { font-size:30px; } .wc { min-height:0; }
@@ -353,21 +375,75 @@ const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4
 const ARROW = '<svg class="arr" viewBox="0 0 44 20" aria-hidden="true"><path d="M2 10h38m-8-7 8 7-8 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const CATS = {
-  '機票': ['#2f7de1', 'M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z'],
-  '酒店': ['#7a5af5', 'M7 13c1.66 0 3-1.34 3-3S8.66 7 7 7s-3 1.34-3 3 1.34 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.21-1.79-4-4-4z'],
-  '食飯': ['#f08c00', 'M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z'],
-  '交通': ['#12a06b', 'M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z'],
-  '門票': ['#e0457b', 'M22 10V6c0-1.11-.9-2-2-2H4c-1.1 0-1.99.89-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-9 7.5h-2v-2h2v2zm0-4.5h-2v-2h2v2zm0-4.5h-2v-2h2v2z'],
-  '購物': ['#e5533c', 'M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-8 4c0 .55-.45 1-1 1s-1-.45-1-1V8h2v2zm2-6c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm4 6c0 .55-.45 1-1 1s-1-.45-1-1V8h2v2z'],
-  '其他': ['#8e8e93', 'M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z'],
+  '機票': ['#4a6fa5', 'M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z'],
+  '酒店': ['#7867a6', 'M7 13c1.66 0 3-1.34 3-3S8.66 7 7 7s-3 1.34-3 3 1.34 3 3 3zm12-6h-8v7H3V5H1v15h2v-3h18v3h2v-9c0-2.21-1.79-4-4-4z'],
+  '食飯': ['#b8722f', 'M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z'],
+  '交通': ['#3a836b', 'M4 16c0 .88.39 1.67 1 2.22V20c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h8v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1.78c.61-.55 1-1.34 1-2.22V6c0-3.5-3.58-4-8-4s-8 .5-8 4v10zm3.5 1c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm9 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm1.5-6H6V6h12v5z'],
+  '門票': ['#b0527a', 'M22 10V6c0-1.11-.9-2-2-2H4c-1.1 0-1.99.89-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-9 7.5h-2v-2h2v2zm0-4.5h-2v-2h2v2zm0-4.5h-2v-2h2v2z'],
+  '購物': ['#b5523f', 'M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-8 4c0 .55-.45 1-1 1s-1-.45-1-1V8h2v2zm2-6c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm4 6c0 .55-.45 1-1 1s-1-.45-1-1V8h2v2z'],
+  '其他': ['#77777d', 'M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z'],
 };
 const CAT_NAMES = Object.keys(CATS);
-const catIcon = c => `<span class="ci">${svg((CATS[c] || CATS['其他'])[1])}</span>`;
+const catCol = c => (CATS[c] || CATS['其他'])[0];
+const catIcon = c => `<span class="ci" style="--c:${catCol(c)}">${svg((CATS[c] || CATS['其他'])[1])}</span>`;
 const PAY_ICON = `<span class="ci" style="background:var(--soft)"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:var(--accent);opacity:1"><path d="M6.99 11 3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg></span>`;
 const isPay = e => e.kind === 'pay';
 const baseAmt = (t, e) => (+e.amount || 0) * rateOf(t, e.currency);
-const G_COLORS = ['#636366', '#5f7a70', '#8a7560', '#56657c', '#7d5f69', '#4f6b5e'];
-const T_COLORS = ['#1b1b1d', '#123a31', '#1c2a3b', '#3a2c24', '#2c2433', '#263a2e'];
+const G_COLORS = ['#b4573f', '#2f6c88', '#7d62a3', '#46794f', '#8f6a1e', '#8a5468'];
+/* ================= 封面 =================
+   每幅都係：深色天空（放行程名）→ 中間透光 → 深色前景（放金額）。tl／td＝日間／夜間主色 */
+const tri = (x, y, w, h, c) => `<path d="M${x - w / 2} ${y}L${x} ${y - h}L${x + w / 2} ${y}z" fill="${c}"/>`;
+const pines = (list, c) => list.map(([x, y, h]) => tri(x, y, h * .5, h, c) + tri(x, y - h * .3, h * .38, h * .78, c)).join('');
+const COVERS = {
+  fuji: { n: '富士', tl: '#8a3b52', td: '#f2a9b0', sky: ['#2a2348', '#8c4a68', '#f0a88c'], re: /日本|東京|大阪|京都|富士|箱根|名古屋|福岡|九州|關西|japan|tokyo|osaka|kyoto/i, art: () =>
+    `<circle cx="292" cy="150" r="24" fill="#ffe3c4"/><path d="M0 205C60 186 110 200 160 192S300 178 400 200V300H0z" fill="#a3617a"/>
+     <path d="M52 226C120 206 158 142 184 116L194 112 208 114 218 112C246 142 288 206 356 226z" fill="#5b3a63"/><path d="M208 114L218 112C246 142 288 206 356 226H232C226 190 216 150 208 114z" fill="#6f4570"/>
+     <path d="M184 116L194 112 208 114 218 112C226 120 234 131 241 141L231 137 224 150 214 138 205 154 196 139 186 149 180 139 167 140C173 131 179 122 184 116z" fill="#fbe6e2"/>
+     <path d="M0 226H400V300H0z" fill="#3b2a50"/><path d="M262 234h62M246 243h88M270 252h44" stroke="#f0a88c" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>
+     <path d="M0 236C40 226 80 232 120 246S200 262 260 266 360 254 400 244V300H0z" fill="#1f1833"/>` },
+  city: { n: '城市', tl: '#2d4478', td: '#a9bdf0', sky: ['#111a33', '#35467a', '#d99a86'], re: /香港|台|高雄|首爾|釜山|韓|新加坡|上海|北京|曼谷|吉隆坡|紐約|倫敦|廣州|深圳|澳門|seoul|korea|taipei|singapore|bangkok|london|new york/i, art: () => {
+    const row = (y, c, bs, lit) => bs.map(([x, w, h], i) => `<path d="M${x} ${y}V${y - h}h${w}V${y}z" fill="${c}"/>` + (lit ? [...Array(Math.floor(h / 11))].map((_, k) => [0, 1, 2].filter(m => (i * 7 + k * 5 + m * 3) % 4 === 0 && m * 8 + 9 < w).map(m => `<path d="M${x + 5 + m * 8} ${y - h + 8 + k * 11}h3.5v4.5h-3.5z" fill="#ffd9a0"/>`).join('')).join('') : '')).join('');
+    return row(236, '#6a628f', [[0, 34, 62], [38, 22, 88], [66, 40, 54], [112, 20, 104], [138, 36, 70], [180, 26, 92], [214, 44, 58], [262, 18, 118], [286, 38, 76], [330, 24, 96], [360, 40, 60]])
+      + '<path d="M270 118V92" stroke="#6a628f" stroke-width="2"/>'
+      + row(246, '#2b335c', [[-4, 28, 78], [28, 34, 52], [70, 24, 96], [98, 38, 60], [150, 30, 110], [186, 34, 48], [226, 26, 84], [256, 40, 58], [304, 28, 100], [336, 36, 64], [376, 30, 88]], 1)
+      + '<path d="M0 244H400V300H0z" fill="#141b36"/><path d="M80 256h26M158 262h18M232 254h22M308 264h20M40 270h16" stroke="#d99a86" stroke-width="2" stroke-linecap="round" opacity=".45"/>'; } },
+  snow: { n: '雪山', tl: '#24587a', td: '#9fd3ea', sky: ['#0e1f38', '#2c5f7e', '#b4dcd8'], re: /北海道|札幌|小樽|冰|雪|瑞士|極光|挪威|芬蘭|加拿大|iceland|swiss|hokkaido|ski/i, art: () =>
+    `<path d="M-10 96C60 60 120 112 200 78S330 52 410 84V112C330 84 270 116 200 108S60 96 -10 128z" fill="#7fe0c0" opacity=".28"/>
+     <path d="M0 214L52 168 88 190 140 140 186 186 226 158 282 200 330 164 400 210V300H0z" fill="#6d9fb4"/>
+     <path d="M-20 246L70 150 128 214 212 112 300 220 344 180 420 246z" fill="#38637f"/><path d="M212 112L300 220 344 180 420 246H236L222 190 232 160z" fill="#2b5069"/>
+     <path d="M212 112L243 150 229 146 221 162 209 147 196 160 189 141zM70 150L90 172 78 169 70 180 60 168 51 170z" fill="#f2fafa"/>
+     <path d="M0 240C70 224 130 244 210 236S340 226 400 238V300H0z" fill="#17364a"/>` + pines([[18, 262, 48], [44, 268, 36], [336, 262, 40], [362, 268, 54], [388, 264, 38]], '#0c2232') + '<path d="M0 262C90 252 200 270 400 256V300H0z" fill="#0c2232"/>' },
+  sea: { n: '海島', tl: '#0f6070', td: '#86d8dc', sky: ['#0b3b56', '#2f8c98', '#ffd2a1'], re: /沖繩|海|島|布吉|峇里|沙巴|馬爾代夫|夏威夷|長灘|芽莊|峴港|okinawa|bali|beach|phuket|hawaii/i, art: () =>
+    `<circle cx="276" cy="186" r="28" fill="#fff0d2"/><path d="M0 196H400V300H0z" fill="#1f7f8c"/><path d="M0 222H400V300H0z" fill="#14606f"/>
+     <path d="M20 198C44 176 74 170 96 176S140 186 158 198z" fill="#2a6672"/><path d="M330 198C346 186 372 182 400 188V198z" fill="#2a6672"/>
+     <path d="M250 204h54M240 212h74M256 220h42M246 229h60" stroke="#ffe2b8" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+     <path d="M196 214L196 184C206 192 212 202 214 212zM192 213V192C186 198 182 206 181 213z" fill="#fdf3e3"/><path d="M178 217h40l-6 7h-27z" fill="#0a3444"/>
+     <path d="M0 250C60 238 130 262 210 256S340 242 400 254V300H0z" fill="#0a3444"/>` },
+  town: { n: '古城', tl: '#9a4527', td: '#f3b48f', sky: ['#4a2434', '#b9583f', '#f9cd92'], re: /歐|巴黎|法國|羅馬|意大利|西班牙|葡萄牙|希臘|土耳其|摩洛哥|埃及|杜拜|德國|布拉格|paris|rome|italy|spain|europe/i, art: () =>
+    `<circle cx="104" cy="172" r="26" fill="#fff0c9"/><path d="M0 214C80 188 150 206 230 192S350 186 400 200V300H0z" fill="#c97a55"/>
+     <path d="M190 236V190H200C200 160 218 148 236 146V134H240V146C258 148 276 160 276 190H286V236z" fill="#7d3c38"/><path d="M240 146C258 148 276 160 276 190H286V236H250C254 200 250 170 240 146z" fill="#96493e"/>
+     <path d="M306 236V152L316 136 326 152V236z" fill="#7d3c38"/><path d="M312 160h8v12h-8z" fill="#f9cd92"/>
+     <path d="M0 246V214L26 200 52 214V222L80 206 108 222V212L134 198 160 212V228L190 216 220 230V222L254 208 288 224V230L330 212 372 228V218L400 206V300H0z" fill="#4e2530"/>
+     ${[[40, 230], [96, 236], [146, 228], [236, 238], [268, 236], [350, 236]].map(([x, y]) => `<path d="M${x} ${y}h6v9h-6z" fill="#ffcf8a"/>`).join('')}
+     <path d="M0 256H400V300H0z" fill="#2f1722"/><path d="M372 260C362 230 368 190 374 178 380 190 386 230 376 260zM20 262C12 238 16 206 22 196 28 206 32 238 24 262z" fill="#2f1722"/>` },
+  hills: { n: '山野', tl: '#2b5f4c', td: '#9ad6b8', sky: ['#13302f', '#3f7568', '#f3dca4'], re: /山|郊|營|湖|紐西蘭|新西蘭|澳洲|越南|老撾|camp|hik/i, art: () =>
+    `<circle cx="210" cy="166" r="24" fill="#fff4d0"/><path d="M0 200C50 172 96 184 140 176S240 190 290 168 370 176 400 184V300H0z" fill="#86a98a"/>
+     <path d="M0 222C60 192 120 214 180 206S300 186 400 214V300H0z" fill="#4f7f6c"/><path d="M0 240C70 214 150 246 230 230S350 220 400 236V300H0z" fill="#2c5a4d"/>`
+    + pines([[24, 262, 56], [52, 266, 42], [82, 264, 30], [318, 262, 34], [346, 266, 58], [378, 264, 44]], '#122f2b') + '<path d="M0 260C80 248 200 270 400 254V300H0z" fill="#122f2b"/>' },
+};
+const BRAND = { tl: '#0f5c4d', td: '#86d6bd' };
+const coverKey = t => Object.hasOwn(COVERS, t.cover || '') ? t.cover
+  : ['snow', 'fuji', 'city', 'town', 'sea', 'hills'].find(k => COVERS[k].re.test(t.name || '')) || Object.keys(COVERS)[hash(t.id) % 6];
+let gradN = 0;
+function coverArt(k, fit = 'YMax') {
+  const c = COVERS[k], id = 'cg' + gradN++;
+  return `<svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMid${fit} slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${c.sky.map((x, i) => `<stop offset="${[0, .42, .74][i]}" stop-color="${x}"/>`).join('')}</linearGradient></defs><path d="M0 -300H400V300H0z" fill="url(#${id})"/><path d="M0 0H400V300H0z" fill="url(#${id})"/>${c.art()}</svg>`;
+}
+const coverPick = t => `<div class="covs" role="group" aria-label="封面">${Object.entries(COVERS).map(([k, c]) => `<button data-cover="${k}" class="${coverKey(t) === k ? 'on' : ''}" aria-pressed="${coverKey(t) === k}">${coverArt(k)}<span>${c.n}</span></button>`).join('')}</div>`;
+function tintOf(el, n) {   // 成版跟封面主色
+  const t = n.id && S.trips[n.id], c = t ? COVERS[coverKey(t)] : BRAND;
+  el.style.setProperty('--tl', c.tl); el.style.setProperty('--td', c.td);
+}
 const hash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const gColor = (t, id) => G_COLORS[Math.max(0, t.groups.findIndex(g => g.id === id)) % G_COLORS.length];
 const av = (name, color, cls = '') => `<span class="av ${cls}" style="background:${color}">${esc([...(name || '?').trim()][0] || '?')}</span>`;
@@ -405,7 +481,7 @@ function cleanCfg(t) {
   const groups = uniq(arr(t.groups).filter(g => isObj(g) && goodId(g.id)), 'id').map(g => ({ id: g.id, name: str(g.name, 60).trim() || '未命名' }));
   if (!groups.length) return null;
   const base = str(t.base, 8).trim() || 'HKD';
-  return { id: t.id, name: str(t.name).trim() || '旅程', created: dateOK(t.created) || today(), base,
+  return { id: t.id, name: str(t.name).trim() || '旅程', created: dateOK(t.created) || today(), base, cover: Object.hasOwn(COVERS, str(t.cover)) ? t.cover : '',
     currencies: uniq(arr(t.currencies).filter(c => isObj(c) && str(c.code, 8).trim() && c.code !== base), 'code').map(c => ({ code: str(c.code, 8), rate: nn(c.rate) })),
     groups,
     people: uniq(arr(t.people).filter(p => isObj(p) && goodId(p.id)), 'id').map(p => {
@@ -568,19 +644,19 @@ const curScreen = () => screens().pop();
 function buildScreen(n, idx) {
   const el = document.createElement('div');
   el.className = 'screen';
-  el.innerHTML = htmlFor(n, idx);
+  el.innerHTML = htmlFor(n, idx); tintOf(el, n);
   bindScroll(el);
   return el;
 }
 function bindScroll(el) {
   const c = el.querySelector('.content'); if (!c) return;
-  const f = () => el.classList.toggle('sc', c.scrollTop > 30);
+  const lim = el.querySelector('.cov') ? 150 : 30, f = () => el.classList.toggle('sc', c.scrollTop > lim);
   c.addEventListener('scroll', f, { passive: true }); f();
 }
 function refreshScreen(el, n, idx) {
   const st = el.querySelector('.content')?.scrollTop || 0;
-  el.innerHTML = htmlFor(n, idx); bindScroll(el);
-  const c = el.querySelector('.content'); if (c) { c.scrollTop = st; el.classList.toggle('sc', st > 30); }
+  el.innerHTML = htmlFor(n, idx); tintOf(el, n); bindScroll(el);
+  const c = el.querySelector('.content'); if (c) { c.scrollTop = st; el.classList.toggle('sc', c.scrollTop > (el.querySelector('.cov') ? 150 : 30)); }
 }
 function renderTop() {   // 原地更新最頂一版
   const n = top(), i = nav.length - 1;
@@ -603,7 +679,7 @@ function openSheet(idx, anim = true) {
   const l = document.createElement('div');
   l.className = 'sl' + (anim ? '' : ' na');
   l.innerHTML = `<div class="bd" data-a="back"></div><div class="sh" role="dialog" aria-modal="true"><div class="grab"></div><div class="shc">${htmlFor(nav[idx], idx)}</div></div>`;
-  $('#app').append(l); sheetEl = l;
+  tintOf(l, nav[idx]); $('#app').append(l); sheetEl = l;
   $('#stack').classList.add('behind');
   if (anim) { l.offsetWidth; requestAnimationFrame(() => l.classList.add('on')); } else l.classList.add('on');
   bindSheetDrag(l);
@@ -797,10 +873,10 @@ const SCREENS = { home: homeV, trip: tripV, settle: settleV, settings: settingsV
 function homeV(n, idx) {
   const trips = Object.values(S.trips).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
   const cards = trips.map(t => {
-    const r = compute(t), col = T_COLORS[hash(t.id) % T_COLORS.length], x = r.transfers[0];
+    const r = compute(t), x = r.transfers[0];
     const status = IN_CLAUDE && db && !expReady[t.id] ? '<span>載入中…</span>' : !t.expenses.length ? '<span>未有消費</span>' : !x ? `<span>${r.missing.length ? '有外幣未設定匯率' : '打和，唔使找數'}</span>`
       : `<span>${esc(gName(t, x.from))} 俾 ${esc(gName(t, x.to))}　<b>${esc(t.base)} ${fmt(x.amt)}</b>${r.transfers.length > 1 ? `　+${r.transfers.length - 1}` : ''}</span>`;
-    return `<button class="wc" data-open="${esc(t.id)}" style="--tc:${col}">
+    return `<button class="wc" data-open="${esc(t.id)}">${coverArt(coverKey(t))}
       <div class="hd"><div class="n">${esc(t.name)}</div><div class="cnt">${t.expenses.filter(e => !isPay(e)).length} 筆</div></div>
       <div class="d">${esc(dateRange(t))}</div>
       <div class="lb">總消費</div><div class="tot"><small>${esc(t.base)}</small>${fmt(r.total)}</div>
@@ -812,7 +888,7 @@ function homeV(n, idx) {
     <h1 class="lt">旅程</h1>
     <div class="sub">${trips.length ? `${trips.length} 個行程` : '旅費夾數'}</div>
     <div class="sync" data-sync>${esc(syncText)}</div>
-    ${loading ? '<div class="empty">載入中…</div>' : trips.length ? `<div class="cards">${cards}</div>` : `<div class="ghost"><b>未有行程</b>建立第一個行程，之後一路記低消費，自動計好邊個要俾幾多。
+    ${loading ? '<div class="empty">載入中…</div>' : trips.length ? `<div class="cards">${cards}</div>` : `<div class="ghost"><div class="pic">${coverArt('fuji', 'YMid')}</div><b>未有行程</b>建立第一個行程，之後一路記低消費，自動計好邊個要俾幾多。
       <div class="steps3">
         <div><i>1</i><span>分組<small>邊幾家人一齊去，邊個由幾家人共同分擔</small></span></div>
         <div><i>2</i><span>記消費<small>機票、酒店、食飯，邊個俾都得，外幣都得</small></span></div>
@@ -837,6 +913,7 @@ function setupV(n, idx) {
       <div class="gh">用咩貨幣結算</div>
       <div class="field"><input id="tBase" data-tf="base" value="${esc(t.base)}" maxlength="5" autocapitalize="characters" autocomplete="off"></div>
       <p class="gf">外幣（例如日圓）可以加消費嗰陣即場加。</p>
+      <div class="gh">封面</div><div id="covs">${coverPick(t)}</div>
     </div></div>
     <div class="dock"><div class="dk"><button class="cta" data-a="step2">下一步</button></div></div>`;
   return `${nb}<div class="content"><div class="in ${n.anim ? 'step-in' : ''}">${steps}${peopleEditor(t)}</div></div>
@@ -900,9 +977,10 @@ function tripV(n, idx) {
   const rows = daysHTML(t, t.expenses);
   const line = settleLine(t, r);
   return `${navbar(n, idx, `${t.expenses.length ? `<button class="ib" data-a="find" aria-label="搜尋消費">${FIND}</button>` : ''}<button class="ib" data-a="settings" aria-label="行程設定">${GEAR}</button>`)}
-  <div class="content" style="padding-bottom:calc(150px + var(--sb))"><div class="in tw"><div class="tl">
-    <h1 class="lt">${esc(t.name)}</h1><div class="sync" data-sync>${esc(syncText)}</div>
-    <div class="bal"><div class="k">總消費</div><div class="v"><small>${esc(t.base)}</small>${fmt(r.total)}</div></div>
+  <div class="content" style="padding-bottom:calc(150px + var(--sb))">
+  <header class="cov">${coverArt(coverKey(t), 'YMid')}<div class="ct"><h1 class="lt">${esc(t.name)}</h1><div class="cd">${esc(dateRange(t))}</div>
+    <div class="bal"><div class="k">總消費</div><div class="v"><small>${esc(t.base)}</small>${fmt(r.total)}</div></div></div></header>
+  <div class="in tw"><div class="tl"><div class="sync" data-sync>${esc(syncText)}</div>
     <div class="split">${t.groups.map(g => `<i style="flex:${u[g.id] || 0.0001};background:${gColor(t, g.id)}"></i>`).join('')}</div>
     <div class="legend">${t.groups.map(g => `<span><i style="background:${gColor(t, g.id)}"></i>${esc(g.name)} <b>${num(u[g.id])} 份</b></span>`).join('')}</div>
     ${warnHTML(r)}
@@ -988,7 +1066,7 @@ function expenseV(n, idx) {
 const warnHTML = r => r.missing.length ? `<button class="warn" data-a="settings">${esc(r.missing.join('、'))} 未設定匯率，相關消費未計入結算。撳呢度去設定。</button>` : '';
 function heroesHTML(t, r) {
   const B = esc(t.base);
-  return r.transfers.length ? r.transfers.map(x => `<div class="hero"><div class="pair"><b>${esc(gName(t, x.from))}</b><span>要俾</span><b>${esc(gName(t, x.to))}</b></div>
+  return r.transfers.length ? r.transfers.map(x => `<div class="hero"><div class="pair"><div>${gAv(t, x.from, 'lg')}<b>${esc(gName(t, x.from))}</b></div><span>要俾${ARROW}</span><div>${gAv(t, x.to, 'lg')}<b>${esc(gName(t, x.to))}</b></div></div>
       <div class="v"><small>${B}</small>${fmt(x.amt)}</div>
       <button class="mark" data-markpay="${esc(x.from)}|${esc(x.to)}|${x.amt}">記錄已找數</button></div>`).join('')
     : `<div class="hero"><div class="k">結果</div><div class="v" style="font-size:28px">${!t.expenses.length ? '未有消費' : r.missing.length ? '未計得晒' : '打和，唔使找數'}</div></div>`;
@@ -1019,8 +1097,9 @@ function settleV(n, idx) {
       <div class="r pos">${B} ${fmt(baseAmt(t, e))}</div></button></div>`).join('')}</div>` : ''}
 
     <div class="gh">每類消費</div>
+    ${cats.length ? `<div class="split cs">${cats.map(([c, v]) => `<i style="flex:${v};background:${catCol(c)}"></i>`).join('')}</div>` : ''}
     <div class="list" style="--inset:62px">${cats.length ? cats.map(([c, v]) => `<button class="row" data-findcat="${esc(CATS[c] ? c : '其他')}">${catIcon(c)}<div class="m"><div class="t">${esc(c)}</div>
-      <div class="bars"><i style="width:${v / r.total * 100}%"></i></div></div><div class="r">${fmt(v)}</div>${CHEV_R}</button>`).join('')
+      <div class="bars"><i style="width:${v / r.total * 100}%;background:${catCol(c)}"></i></div></div><div class="r">${fmt(v)}</div>${CHEV_R}</button>`).join('')
       : '<div class="row"><div class="m s">未有消費</div></div>'}</div>
 
     <div class="gh">每個人</div>
@@ -1041,6 +1120,9 @@ function settingsV(n, idx) {
       <div class="row"><label for="sName">名稱</label><input id="sName" data-tf="name" value="${esc(t.name)}" autocomplete="off"></div>
       <div class="row"><label for="sBase">結算貨幣</label><input id="sBase" data-tf="base" value="${esc(t.base)}" maxlength="5" autocapitalize="characters" autocomplete="off"></div>
     </div>
+
+    <div class="gh">封面同主色</div>
+    ${coverPick(t)}
 
     <div class="gh">人員</div>
     <div class="list"><button class="row" data-a="people"><div class="avs" style="--tc:var(--card)">${t.groups.map(g => gAv(t, g.id)).join('')}</div>
@@ -1174,7 +1256,7 @@ document.addEventListener('input', ev => {
   if (el.id === 'fq') { FQ.q = el.value; $('#hits').innerHTML = hitsHTML(t); return; }
   if (d.tf === 'base') return;
   if ((d.tf || d.gn || d.pn) && blank) return;
-  if (d.tf) { t[d.tf] = el.value; saveIfReal(); }
+  if (d.tf) { t[d.tf] = el.value; saveIfReal(); if (isSetup() && !t.cover) { const k = coverKey(t); $$('[data-cover]').forEach(b => { b.classList.toggle('on', b.dataset.cover === k); b.setAttribute('aria-pressed', b.dataset.cover === k); }); } }
   else if (d.gn) { const g = t.groups.find(g => g.id === d.gn); g.name = el.value.trim(); saveIfReal(); refreshUnits();
     $$(`i[data-gl="${d.gn}"]`).forEach(i => i.textContent = g.name || '?'); }
   else if (d.pn) { t.people.find(p => p.id === d.pn).name = el.value.trim(); saveIfReal(); }
@@ -1255,6 +1337,7 @@ document.addEventListener('click', async ev => {
     setTimeout(() => { removeExpense(live(t), d.swdel); refreshView(); }, 220); return;
   }
 
+  if (d.cover) { const x = el.parentNode.scrollLeft; t.cover = d.cover; saveIfReal(); renderTop(); const c = document.querySelector(isSetup() ? '.sh .covs' : '.screen:last-child .covs'); if (c) c.scrollLeft = x; return; }
   if (d.fk) { FQ[d.fk] = d.fv; return renderTop(); }
   if (d.findcat) { FQ = { q: '', cat: d.findcat, by: '' }; return push({ s: 'find', id: t.id }); }
   if (d.open) { subscribeTrip(d.open); return push({ s: 'trip', id: d.open }); }
