@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>旅程夾數</title>
-<meta name="claude:search" content="A phone-style app for splitting trip costs between families or groups. Create a trip, set each group's members and anyone whose share is split between groups, add expenses with who paid and in which currency, and a live bar shows who owes whom. Similar to Splitwise, with weighted shares, iOS-style screens, swipe-back navigation and an illustrated landscape cover whose colour themes each trip.">
+<meta name="claude:search" content="A phone-style app for splitting trip costs between families or groups. Create a trip, set each group's members and anyone whose share is split between groups, add expenses with who paid and in which currency, and a live bar shows who owes whom. Similar to Splitwise, with weighted shares, iOS-style screens, swipe-back navigation and a landscape photo cover whose colour themes each trip.">
 <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -101,11 +101,14 @@
 
   /* ---------- 首頁：錢包卡 ---------- */
   .wc { position:relative; display:flex; flex-direction:column; width:100%; min-height:226px; border:none; border-radius:24px; padding:20px 20px 18px; margin-bottom:14px;
-        text-align:left; color:#fff; background:#222; isolation:isolate;
+        text-align:left; color:#fff; isolation:isolate;
         box-shadow:0 16px 32px -14px rgba(0,0,0,.5); transition:transform .18s var(--ease); overflow:hidden; }
   .wc:active { transform:scale(.98); }
-  .art { position:absolute; inset:0; width:100%; height:100%; z-index:-1; display:block; }
-  .wc::after, .cov::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(75deg, rgba(0,0,0,.5), rgba(0,0,0,0) 62%), linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,0) 36%, rgba(0,0,0,.16) 52%, rgba(0,0,0,.62)); }
+  .art { position:absolute; inset:0; width:100%; height:100%; z-index:-1; display:block; object-fit:cover; }
+  .covs button.ph { background:var(--card); color:var(--ink); box-shadow:inset 0 0 0 1px var(--sep); flex-direction:column; justify-content:space-between; }
+  .covs button.ph svg { width:22px; height:22px; }
+  .wc::after, .cov::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.12) 42%, rgba(0,0,0,.2) 55%, rgba(0,0,0,.72)); }
+  .covs button::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0) 65%); } .covs button.ph::after { display:none; }
   .wc .tot, .wc .lb, .wc .n { text-shadow:0 1px 8px rgba(0,0,0,.35); }
   .wc .hd { display:flex; align-items:flex-start; gap:12px; }
   .wc .n { flex:1; font-size:23px; font-weight:700; letter-spacing:-.01em; line-height:1.25; overflow-wrap:anywhere; }
@@ -391,57 +394,68 @@ const isPay = e => e.kind === 'pay';
 const baseAmt = (t, e) => (+e.amount || 0) * rateOf(t, e.currency);
 const G_COLORS = ['#b4573f', '#2f6c88', '#7d62a3', '#46794f', '#8f6a1e', '#8a5468'];
 /* ================= 封面 =================
-   每幅都係：深色天空（放行程名）→ 中間透光 → 深色前景（放金額）。tl／td＝日間／夜間主色 */
-const tri = (x, y, w, h, c) => `<path d="M${x - w / 2} ${y}L${x} ${y - h}L${x + w / 2} ${y}z" fill="${c}"/>`;
-const pines = (list, c) => list.map(([x, y, h]) => tri(x, y, h * .5, h, c) + tri(x, y - h * .3, h * .38, h * .78, c)).join('');
+   真實相片（Unsplash 授權，可免費使用同修改），放喺 covers/。tl／td＝照相片配嘅日間／夜間主色。次序＝名撞咗嗰陣邊個優先 */
 const COVERS = {
-  fuji: { n: '富士', tl: '#8a3b52', td: '#f2a9b0', sky: ['#2a2348', '#8c4a68', '#f0a88c'], re: /日本|東京|大阪|京都|富士|箱根|名古屋|福岡|九州|關西|japan|tokyo|osaka|kyoto/i, art: () =>
-    `<circle cx="292" cy="150" r="24" fill="#ffe3c4"/><path d="M0 205C60 186 110 200 160 192S300 178 400 200V300H0z" fill="#a3617a"/>
-     <path d="M52 226C120 206 158 142 184 116L194 112 208 114 218 112C246 142 288 206 356 226z" fill="#5b3a63"/><path d="M208 114L218 112C246 142 288 206 356 226H232C226 190 216 150 208 114z" fill="#6f4570"/>
-     <path d="M184 116L194 112 208 114 218 112C226 120 234 131 241 141L231 137 224 150 214 138 205 154 196 139 186 149 180 139 167 140C173 131 179 122 184 116z" fill="#fbe6e2"/>
-     <path d="M0 226H400V300H0z" fill="#3b2a50"/><path d="M262 234h62M246 243h88M270 252h44" stroke="#f0a88c" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>
-     <path d="M0 236C40 226 80 232 120 246S200 262 260 266 360 254 400 244V300H0z" fill="#1f1833"/>` },
-  city: { n: '城市', tl: '#2d4478', td: '#a9bdf0', sky: ['#111a33', '#35467a', '#d99a86'], re: /香港|台|高雄|首爾|釜山|韓|新加坡|上海|北京|曼谷|吉隆坡|紐約|倫敦|廣州|深圳|澳門|seoul|korea|taipei|singapore|bangkok|london|new york/i, art: () => {
-    const row = (y, c, bs, lit) => bs.map(([x, w, h], i) => `<path d="M${x} ${y}V${y - h}h${w}V${y}z" fill="${c}"/>` + (lit ? [...Array(Math.floor(h / 11))].map((_, k) => [0, 1, 2].filter(m => (i * 7 + k * 5 + m * 3) % 4 === 0 && m * 8 + 9 < w).map(m => `<path d="M${x + 5 + m * 8} ${y - h + 8 + k * 11}h3.5v4.5h-3.5z" fill="#ffd9a0"/>`).join('')).join('') : '')).join('');
-    return row(236, '#6a628f', [[0, 34, 62], [38, 22, 88], [66, 40, 54], [112, 20, 104], [138, 36, 70], [180, 26, 92], [214, 44, 58], [262, 18, 118], [286, 38, 76], [330, 24, 96], [360, 40, 60]])
-      + '<path d="M270 118V92" stroke="#6a628f" stroke-width="2"/>'
-      + row(246, '#2b335c', [[-4, 28, 78], [28, 34, 52], [70, 24, 96], [98, 38, 60], [150, 30, 110], [186, 34, 48], [226, 26, 84], [256, 40, 58], [304, 28, 100], [336, 36, 64], [376, 30, 88]], 1)
-      + '<path d="M0 244H400V300H0z" fill="#141b36"/><path d="M80 256h26M158 262h18M232 254h22M308 264h20M40 270h16" stroke="#d99a86" stroke-width="2" stroke-linecap="round" opacity=".45"/>'; } },
-  snow: { n: '雪山', tl: '#24587a', td: '#9fd3ea', sky: ['#0e1f38', '#2c5f7e', '#b4dcd8'], re: /北海道|札幌|小樽|冰|雪|瑞士|極光|挪威|芬蘭|加拿大|iceland|swiss|hokkaido|ski/i, art: () =>
-    `<path d="M-10 96C60 60 120 112 200 78S330 52 410 84V112C330 84 270 116 200 108S60 96 -10 128z" fill="#7fe0c0" opacity=".28"/>
-     <path d="M0 214L52 168 88 190 140 140 186 186 226 158 282 200 330 164 400 210V300H0z" fill="#6d9fb4"/>
-     <path d="M-20 246L70 150 128 214 212 112 300 220 344 180 420 246z" fill="#38637f"/><path d="M212 112L300 220 344 180 420 246H236L222 190 232 160z" fill="#2b5069"/>
-     <path d="M212 112L243 150 229 146 221 162 209 147 196 160 189 141zM70 150L90 172 78 169 70 180 60 168 51 170z" fill="#f2fafa"/>
-     <path d="M0 240C70 224 130 244 210 236S340 226 400 238V300H0z" fill="#17364a"/>` + pines([[18, 262, 48], [44, 268, 36], [336, 262, 40], [362, 268, 54], [388, 264, 38]], '#0c2232') + '<path d="M0 262C90 252 200 270 400 256V300H0z" fill="#0c2232"/>' },
-  sea: { n: '海島', tl: '#0f6070', td: '#86d8dc', sky: ['#0b3b56', '#2f8c98', '#ffd2a1'], re: /沖繩|海|島|布吉|峇里|沙巴|馬爾代夫|夏威夷|長灘|芽莊|峴港|okinawa|bali|beach|phuket|hawaii/i, art: () =>
-    `<circle cx="276" cy="186" r="28" fill="#fff0d2"/><path d="M0 196H400V300H0z" fill="#1f7f8c"/><path d="M0 222H400V300H0z" fill="#14606f"/>
-     <path d="M20 198C44 176 74 170 96 176S140 186 158 198z" fill="#2a6672"/><path d="M330 198C346 186 372 182 400 188V198z" fill="#2a6672"/>
-     <path d="M250 204h54M240 212h74M256 220h42M246 229h60" stroke="#ffe2b8" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
-     <path d="M196 214L196 184C206 192 212 202 214 212zM192 213V192C186 198 182 206 181 213z" fill="#fdf3e3"/><path d="M178 217h40l-6 7h-27z" fill="#0a3444"/>
-     <path d="M0 250C60 238 130 262 210 256S340 242 400 254V300H0z" fill="#0a3444"/>` },
-  town: { n: '古城', tl: '#9a4527', td: '#f3b48f', sky: ['#4a2434', '#b9583f', '#f9cd92'], re: /歐|巴黎|法國|羅馬|意大利|西班牙|葡萄牙|希臘|土耳其|摩洛哥|埃及|杜拜|德國|布拉格|paris|rome|italy|spain|europe/i, art: () =>
-    `<circle cx="104" cy="172" r="26" fill="#fff0c9"/><path d="M0 214C80 188 150 206 230 192S350 186 400 200V300H0z" fill="#c97a55"/>
-     <path d="M190 236V190H200C200 160 218 148 236 146V134H240V146C258 148 276 160 276 190H286V236z" fill="#7d3c38"/><path d="M240 146C258 148 276 160 276 190H286V236H250C254 200 250 170 240 146z" fill="#96493e"/>
-     <path d="M306 236V152L316 136 326 152V236z" fill="#7d3c38"/><path d="M312 160h8v12h-8z" fill="#f9cd92"/>
-     <path d="M0 246V214L26 200 52 214V222L80 206 108 222V212L134 198 160 212V228L190 216 220 230V222L254 208 288 224V230L330 212 372 228V218L400 206V300H0z" fill="#4e2530"/>
-     ${[[40, 230], [96, 236], [146, 228], [236, 238], [268, 236], [350, 236]].map(([x, y]) => `<path d="M${x} ${y}h6v9h-6z" fill="#ffcf8a"/>`).join('')}
-     <path d="M0 256H400V300H0z" fill="#2f1722"/><path d="M372 260C362 230 368 190 374 178 380 190 386 230 376 260zM20 262C12 238 16 206 22 196 28 206 32 238 24 262z" fill="#2f1722"/>` },
-  hills: { n: '山野', tl: '#2b5f4c', td: '#9ad6b8', sky: ['#13302f', '#3f7568', '#f3dca4'], re: /山|郊|營|湖|紐西蘭|新西蘭|澳洲|越南|老撾|camp|hik/i, art: () =>
-    `<circle cx="210" cy="166" r="24" fill="#fff4d0"/><path d="M0 200C50 172 96 184 140 176S240 190 290 168 370 176 400 184V300H0z" fill="#86a98a"/>
-     <path d="M0 222C60 192 120 214 180 206S300 186 400 214V300H0z" fill="#4f7f6c"/><path d="M0 240C70 214 150 246 230 230S350 220 400 236V300H0z" fill="#2c5a4d"/>`
-    + pines([[24, 262, 56], [52, 266, 42], [82, 264, 30], [318, 262, 34], [346, 266, 58], [378, 264, 44]], '#122f2b') + '<path d="M0 260C80 248 200 270 400 254V300H0z" fill="#122f2b"/>' },
+  hk: { n: '香港', tl: '#3f4a86', td: '#b9c3f2', re: /香港|澳門|hong ?kong|macau/i },
+  snow: { n: '雪山', tl: '#43558a', td: '#b8c5ee', re: /北海道|札幌|小樽|冰|雪|瑞士|極光|挪威|芬蘭|加拿大|iceland|swiss|hokkaido|ski/i },
+  kyoto: { n: '京都', tl: '#8a4a26', td: '#efbd9b', re: /京都|奈良|大阪|關西|神戶|kyoto|osaka|nara/i },
+  fuji: { n: '日本', tl: '#136569', td: '#8ac8ca', re: /日本|東京|富士|箱根|名古屋|福岡|九州|四國|廣島|japan|tokyo/i },
+  london: { n: '倫敦', tl: '#2f6474', td: '#a2d0dd', re: /倫敦|英國|愛爾蘭|蘇格蘭|london|uk\b|england/i },
+  rome: { n: '羅馬', tl: '#36627a', td: '#95c7e3', re: /羅馬|意大利|米蘭|佛羅倫斯|威尼斯|西班牙|葡萄牙|rome|italy|spain/i },
+  town: { n: '希臘', tl: '#2f5f94', td: '#a9caee', re: /希臘|聖托里尼|土耳其|克羅地亞|摩洛哥|greece|santorini|turkey/i },
+  paris: { n: '巴黎', tl: '#6a4a82', td: '#d3b8e6', re: /歐|巴黎|法國|德國|荷蘭|比利時|布拉格|維也納|奧地利|paris|france|europe/i },
+  sea: { n: '海灘', tl: '#0f6a70', td: '#8ed8da', re: /沖繩|海|島|布吉|峇里|沙巴|馬爾代夫|夏威夷|長灘|芽莊|峴港|宿霧|okinawa|bali|beach|phuket|hawaii/i },
+  thai: { n: '泰國', tl: '#855510', td: '#edc47e', re: /泰|曼谷|清邁|芭堤雅|柬埔寨|thai|bangkok|chiang/i },
+  city: { n: '城市', tl: '#85521a', td: '#efc28c', re: /台|高雄|首爾|釜山|韓|新加坡|上海|北京|吉隆坡|紐約|美國|廣州|深圳|杜拜|seoul|korea|taipei|singapore|new york|dubai/i },
+  hills: { n: '湖山', tl: '#1f6b60', td: '#93d4c6', re: /山|郊|營|湖|紐西蘭|新西蘭|澳洲|越南|camp|hik/i },
 };
 const BRAND = { tl: '#0f5c4d', td: '#86d6bd' };
+const PLAIN = ['sea', 'hills', 'snow', 'city'];   // 估唔到去邊，就揀啲冇指明地方嘅
 const coverKey = t => Object.hasOwn(COVERS, t.cover || '') ? t.cover
-  : ['snow', 'fuji', 'city', 'town', 'sea', 'hills'].find(k => COVERS[k].re.test(t.name || '')) || Object.keys(COVERS)[hash(t.id) % 6];
-let gradN = 0;
-function coverArt(k, fit = 'YMax') {
-  const c = COVERS[k], id = 'cg' + gradN++;
-  return `<svg class="art" viewBox="0 0 400 300" preserveAspectRatio="xMid${fit} slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${c.sky.map((x, i) => `<stop offset="${[0, .42, .74][i]}" stop-color="${x}"/>`).join('')}</linearGradient></defs><path d="M0 -300H400V300H0z" fill="url(#${id})"/><path d="M0 0H400V300H0z" fill="url(#${id})"/>${c.art()}</svg>`;
+  : Object.keys(COVERS).find(k => COVERS[k].re.test(t.name || '')) || PLAIN[hash(t.id) % PLAIN.length];
+const picture = src => `<img class="art" src="${esc(src)}" alt="" draggable="false">`;
+const coverArt = (k, small) => picture(`covers/${k}${small ? '-s' : ''}.jpg`);
+/* 自己嘅相：縮細之後只存喺呢部機（IndexedDB），唔會跟分享連結或者雲端走 */
+const PHOTO = {};   // tripId → { src, tl, td }
+const okPhoto = x => isObj(x) && /^data:image\/jpeg;base64,[\w+/=]+$/.test(x.src) && [x.tl, x.td].every(c => /^#[0-9a-f]{6}$/.test(c));
+function photoDB(mode, fn) {
+  return new Promise((res, rej) => {
+    const o = indexedDB.open('trip_share_photos', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('p'); o.onerror = () => rej(o.error);
+    o.onsuccess = () => { const db = o.result, tx = db.transaction('p', mode), q = fn(tx.objectStore('p')); tx.oncomplete = () => { db.close(); res(q.result); }; tx.onabort = tx.onerror = () => { db.close(); rej(tx.error); }; };
+  });
 }
-const coverPick = t => `<div class="covs" role="group" aria-label="封面">${Object.entries(COVERS).map(([k, c]) => `<button data-cover="${k}" class="${coverKey(t) === k ? 'on' : ''}" aria-pressed="${coverKey(t) === k}">${coverArt(k)}<span>${c.n}</span></button>`).join('')}</div>`;
+async function loadPhotos() {
+  try {
+    const keys = await photoDB('readonly', st => st.getAllKeys()), vals = await photoDB('readonly', st => st.getAll());
+    keys.forEach((k, i) => { if (okPhoto(vals[i])) PHOTO[k] = vals[i]; });
+    if (keys.length) remoteRefresh();
+  } catch {}
+}
+function dropPhoto(id) { if (!PHOTO[id]) return; delete PHOTO[id]; photoDB('readwrite', st => st.delete(id)).catch(() => {}); }
+const hex = a => '#' + a.map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+function tintFrom(px) {   // 由相入面最鮮嘅色搵主色，再調到白字／黑字都睇得清
+  let R = 0, G = 0, B = 0, W = 0;
+  for (let i = 0; i < px.length; i += 4) { const [a, b, c] = [px[i], px[i + 1], px[i + 2]], mx = Math.max(a, b, c), w = (mx - Math.min(a, b, c)) ** 2 / (mx + 1) + .01; R += a * w; G += b * w; B += c * w; W += w; }
+  const c = [R / W, G / W, B / W], lum = v => { const [x, y, z] = v.map(n => (n /= 255) <= .03928 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4); return .2126 * x + .7152 * y + .0722 * z; };
+  let d = c, l = c; while (lum(d) > .11) d = d.map(x => x * .94); while (lum(l) < .5) l = l.map(x => x + (255 - x) * .08);
+  return { tl: hex(d), td: hex(l) };
+}
+async function makePhoto(file) {
+  const raw = await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(file); });
+  const im = new Image(); im.src = raw; await im.decode();
+  const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+  const m = document.createElement('canvas'); m.width = m.height = 32; const mg = m.getContext('2d'); mg.drawImage(c, 0, 0, 32, 32);
+  return { src: c.toDataURL('image/jpeg', .78), ...tintFrom(mg.getImageData(0, 0, 32, 32).data) };
+}
+const myPhoto = t => t.cover === 'photo' ? PHOTO[t.id] : null;
+const artOf = t => myPhoto(t) ? picture(PHOTO[t.id].src) : coverArt(coverKey(t));
+const themeOf = t => myPhoto(t) || COVERS[coverKey(t)];
+const coverPick = t => `<div class="covs" role="group" aria-label="封面"><button data-a="photo" class="${myPhoto(t) ? 'on' : 'ph'}" aria-pressed="${!!myPhoto(t)}">${myPhoto(t) ? picture(PHOTO[t.id].src) : PLUS}<span>${myPhoto(t) ? '換相' : '揀自己嘅相'}</span></button>${Object.entries(COVERS).map(([k, c]) => `<button data-cover="${k}" class="${!myPhoto(t) && coverKey(t) === k ? 'on' : ''}" aria-pressed="${!myPhoto(t) && coverKey(t) === k}">${coverArt(k, 1)}<span>${c.n}</span></button>`).join('')}</div>`;
 function tintOf(el, n) {   // 成版跟封面主色
-  const t = n.id && S.trips[n.id], c = t ? COVERS[coverKey(t)] : BRAND;
+  const t = n.id && S.trips[n.id], c = t ? themeOf(t) : BRAND;
   el.style.setProperty('--tl', c.tl); el.style.setProperty('--td', c.td);
 }
 const hash = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -481,7 +495,7 @@ function cleanCfg(t) {
   const groups = uniq(arr(t.groups).filter(g => isObj(g) && goodId(g.id)), 'id').map(g => ({ id: g.id, name: str(g.name, 60).trim() || '未命名' }));
   if (!groups.length) return null;
   const base = str(t.base, 8).trim() || 'HKD';
-  return { id: t.id, name: str(t.name).trim() || '旅程', created: dateOK(t.created) || today(), base, cover: Object.hasOwn(COVERS, str(t.cover)) ? t.cover : '',
+  return { id: t.id, name: str(t.name).trim() || '旅程', created: dateOK(t.created) || today(), base, cover: t.cover === 'photo' || Object.hasOwn(COVERS, str(t.cover)) ? t.cover : '',
     currencies: uniq(arr(t.currencies).filter(c => isObj(c) && str(c.code, 8).trim() && c.code !== base), 'code').map(c => ({ code: str(c.code, 8), rate: nn(c.rate) })),
     groups,
     people: uniq(arr(t.people).filter(p => isObj(p) && goodId(p.id)), 'id').map(p => {
@@ -876,7 +890,7 @@ function homeV(n, idx) {
     const r = compute(t), x = r.transfers[0];
     const status = IN_CLAUDE && db && !expReady[t.id] ? '<span>載入中…</span>' : !t.expenses.length ? '<span>未有消費</span>' : !x ? `<span>${r.missing.length ? '有外幣未設定匯率' : '打和，唔使找數'}</span>`
       : `<span>${esc(gName(t, x.from))} 俾 ${esc(gName(t, x.to))}　<b>${esc(t.base)} ${fmt(x.amt)}</b>${r.transfers.length > 1 ? `　+${r.transfers.length - 1}` : ''}</span>`;
-    return `<button class="wc" data-open="${esc(t.id)}">${coverArt(coverKey(t))}
+    return `<button class="wc" data-open="${esc(t.id)}" style="background-color:${themeOf(t).tl}">${artOf(t)}
       <div class="hd"><div class="n">${esc(t.name)}</div><div class="cnt">${t.expenses.filter(e => !isPay(e)).length} 筆</div></div>
       <div class="d">${esc(dateRange(t))}</div>
       <div class="lb">總消費</div><div class="tot"><small>${esc(t.base)}</small>${fmt(r.total)}</div>
@@ -888,7 +902,7 @@ function homeV(n, idx) {
     <h1 class="lt">旅程</h1>
     <div class="sub">${trips.length ? `${trips.length} 個行程` : '旅費夾數'}</div>
     <div class="sync" data-sync>${esc(syncText)}</div>
-    ${loading ? '<div class="empty">載入中…</div>' : trips.length ? `<div class="cards">${cards}</div>` : `<div class="ghost"><div class="pic">${coverArt('fuji', 'YMid')}</div><b>未有行程</b>建立第一個行程，之後一路記低消費，自動計好邊個要俾幾多。
+    ${loading ? '<div class="empty">載入中…</div>' : trips.length ? `<div class="cards">${cards}</div>` : `<div class="ghost"><div class="pic">${coverArt('fuji')}</div><b>未有行程</b>建立第一個行程，之後一路記低消費，自動計好邊個要俾幾多。
       <div class="steps3">
         <div><i>1</i><span>分組<small>邊幾家人一齊去，邊個由幾家人共同分擔</small></span></div>
         <div><i>2</i><span>記消費<small>機票、酒店、食飯，邊個俾都得，外幣都得</small></span></div>
@@ -978,7 +992,7 @@ function tripV(n, idx) {
   const line = settleLine(t, r);
   return `${navbar(n, idx, `${t.expenses.length ? `<button class="ib" data-a="find" aria-label="搜尋消費">${FIND}</button>` : ''}<button class="ib" data-a="settings" aria-label="行程設定">${GEAR}</button>`)}
   <div class="content" style="padding-bottom:calc(150px + var(--sb))">
-  <header class="cov">${coverArt(coverKey(t), 'YMid')}<div class="ct"><h1 class="lt">${esc(t.name)}</h1><div class="cd">${esc(dateRange(t))}</div>
+  <header class="cov" style="background-color:${themeOf(t).tl}">${artOf(t)}<div class="ct"><h1 class="lt">${esc(t.name)}</h1><div class="cd">${esc(dateRange(t))}</div>
     <div class="bal"><div class="k">總消費</div><div class="v"><small>${esc(t.base)}</small>${fmt(r.total)}</div></div></div></header>
   <div class="in tw"><div class="tl"><div class="sync" data-sync>${esc(syncText)}</div>
     <div class="split">${t.groups.map(g => `<i style="flex:${u[g.id] || 0.0001};background:${gColor(t, g.id)}"></i>`).join('')}</div>
@@ -1123,6 +1137,7 @@ function settingsV(n, idx) {
 
     <div class="gh">封面同主色</div>
     ${coverPick(t)}
+    <p class="gf">相片來自 Unsplash。自己揀嘅相只會留喺呢部機。</p>
 
     <div class="gh">人員</div>
     <div class="list"><button class="row" data-a="people"><div class="avs" style="--tc:var(--card)">${t.groups.map(g => gAv(t, g.id)).join('')}</div>
@@ -1167,6 +1182,7 @@ function removeExpense(t, id) {   // 刪除＋可以復原
     trip.expenses.splice(Math.min(i, trip.expenses.length), 0, { ...gone, ts: Date.now() }); if (trip.del) delete trip.del[gone.id]; persist(); refreshView(); toast('已復原');
   } });
 }
+function refreshCover() { if (MODAL[top().s] && !isSetup()) remoteRefresh(); else renderTop(); }
 const refreshView = () => MODAL[top().s] ? remoteRefresh() : renderTop();
 let dlgCancel = null;
 function dialog(msg, { open = null, extra = '', ok = '確定', cancel = '取消', danger = false } = {}) {
@@ -1461,6 +1477,16 @@ document.addEventListener('click', async ev => {
       const v = await dialog('貼上分享連結或者備份文字', { extra: '<textarea aria-label="連結或者備份文字"></textarea>', ok: '匯入' });
       if (v && v.trim()) importText(v.trim()); break;
     }
+    case 'photo': {
+      const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.id = 'photoIn'; i.hidden = true; $('#photoIn')?.remove(); document.body.append(i);
+      i.onchange = async () => {
+        const f = i.files[0]; i.remove(); if (!f) return;
+        let ph; try { ph = await makePhoto(f); } catch { return toast('呢張相開唔到，試下另一張'); }
+        const x = isSetup() ? draft : S.trips[t.id]; if (!x || x.id !== t.id) return;
+        PHOTO[t.id] = ph; x.cover = 'photo'; saveIfReal(); refreshCover();
+        photoDB('readwrite', st => st.put(ph, t.id)).then(() => toast('已換封面'), () => toast('相存唔到，下次開會變返預設封面'));
+      }; i.click(); break;
+    }
     case 'pickFile': {
       const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json,text/plain'; i.id = 'fileIn'; i.hidden = true; $('#fileIn')?.remove(); document.body.append(i);
       i.onchange = async () => { const f = i.files[0]; if (f) importText(await f.text().catch(() => '')); i.remove(); }; i.click(); break;
@@ -1479,7 +1505,7 @@ document.addEventListener('click', async ev => {
       break;
     case 'delTrip':
       if (!await ask(`刪除「${t.name}」同埋入面所有消費？`)) break;
-      delete S.trips[t.id]; persist(); goDepth(1); toast('已刪除行程'); break;
+      delete S.trips[t.id]; dropPhoto(t.id); persist(); goDepth(1); toast('已刪除行程'); break;
   }
 });
 
@@ -1669,6 +1695,7 @@ else try { history.replaceState({ n: 1 }, ''); histOK = true; } catch {}
 mount();
 checkHash();
 connect();
+loadPhotos();
 if (!IN_CLAUDE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!IN_CLAUDE) try { navigator.storage?.persist?.().catch(() => {}); } catch {}
 }

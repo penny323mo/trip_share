@@ -2,7 +2,7 @@
 const { chromium, devices } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const ROOT = path.join(__dirname, '..'), only = process.argv[2] || '';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
 const down = { on: false };
 const srv = http.createServer((q, r) => {
   const f = path.join(ROOT, q.url.split('?')[0].replace(/\/$/, '/index.html'));
@@ -86,8 +86,15 @@ test('同一日後加嘅排先，修改唔會郁位', async p => { for (const a 
 test('改完名即刻分享都係短連結', async p => { await p.fill('#sName', '新名'); await p.click('[data-a=share]'); await W(p, 200); ok((await p.evaluate(() => window.__clip)).includes('#z=')); }, { nav: N('settings') });
 test('封面：跟行程名自動揀、可以改、會記住', async (p, st) => {
   const tint = () => p.evaluate(() => getComputedStyle(document.querySelector('.screen:last-child')).getPropertyValue('--tl').trim());
-  eq(await p.locator('.covs .on').getAttribute('data-cover'), 'fuji'); const a = await tint(); await p.click('[data-cover=sea]'); eq((await st()).t1.cover, 'sea'); ok(await tint() !== a); await p.reload(); await W(p); eq(await p.locator('.covs .on').getAttribute('data-cover'), 'sea'); await back(p); eq(await p.locator('.cov .art').count(), 1);
+  eq(await p.locator('.covs .on').getAttribute('data-cover'), 'fuji'); const a = await tint(); await p.click('[data-cover=sea]'); eq((await st()).t1.cover, 'sea'); ok(await tint() !== a); await p.reload(); await W(p); eq(await p.locator('.covs .on').getAttribute('data-cover'), 'sea'); await back(p); ok(await p.locator('.cov .art').evaluate(i => i.src.endsWith('covers/sea.jpg') && i.naturalWidth > 1000));
   await back(p); await p.click('[data-a=new]'); await W(p); await p.fill('#tName', '首爾'); eq(await p.locator('.sh .covs .on').getAttribute('data-cover'), 'city'); }, { nav: N('settings') });
+test('自己嘅相做封面：會記住、唔會跟連結走、刪行程會清', async (p, st) => {
+  const png = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; const g = c.getContext('2d'); g.fillStyle = '#d08030'; g.fillRect(0, 0, 3000, 2000); return c.toDataURL('image/png').split(',')[1]; });
+  const pick = async (buffer, name) => { const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.screen:last-child [data-a=photo]')]); await fc.setFiles({ name, mimeType: 'image/png', buffer }); await W(p, 700); };
+  await pick(Buffer.from('nope'), 'x.png'); ok((await p.innerText('#toast')).includes('開唔到')); ok(!(await st()).t1.cover);
+  await pick(Buffer.from(png, 'base64'), 'a.png'); eq((await st()).t1.cover, 'photo'); ok(!(await p.evaluate(() => localStorage.trip_share_v3)).includes('data:image'));
+  await p.reload(); await W(p, 700); eq(await p.locator('.covs .on').getAttribute('data-a'), 'photo'); await back(p); eq(await p.locator('.cov img.art').evaluate(i => i.naturalWidth), 1200);
+  await p.click('[data-a=settings]'); await W(p); await p.click('[data-a=delTrip]'); await yes(p); await W(p, 700); eq(await p.evaluate(() => new Promise(r => { const o = indexedDB.open('trip_share_photos'); o.onsuccess = () => { const q = o.result.transaction('p').objectStore('p').count(); q.onsuccess = () => r(q.result); }; })), 0); }, { nav: N('settings') });
 test('資料損壞會留備份', async p => { await p.evaluate(() => { localStorage.trip_share_v3 = '{"trips":{bad'; }); await p.reload(); await W(p); eq(await p.evaluate(() => localStorage.trip_share_v3_backup), '{"trips":{bad'); });
 test('儲存失敗有提示', async p => { await p.evaluate(() => { Storage.prototype.setItem = () => { throw Error('full'); }; }); await add(p, '5'); ok((await p.innerText('#toast')).includes('儲存唔到')); });
 test('雲端：首頁即刻有數', async p => { await W(p, 300); ok((await p.innerText('.wc')).includes('10,000.00')); }, { cloud: 1 });
